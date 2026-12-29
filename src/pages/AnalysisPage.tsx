@@ -1,0 +1,192 @@
+import { useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Award, CheckCircle2, Flame, Shield, TrendingUp, Trophy } from 'lucide-react';
+import { AppShell } from '../components/layout/AppShell';
+import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
+import { useTournamentStore } from '../store/useTournamentStore';
+import { computeTournamentAnalysis } from '../engine';
+
+export function AnalysisPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
+
+  const analysis = useMemo(
+    () => (tournament ? computeTournamentAnalysis(tournament) : null),
+    [tournament]
+  );
+  const teamsById = useMemo(
+    () => new Map((tournament?.teams ?? []).map((t) => [t.id, t])),
+    [tournament?.teams]
+  );
+
+  if (!tournament || !analysis) {
+    return (
+      <AppShell>
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center">
+          <p className="text-fg-muted">Tournament not found.</p>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
+          >
+            Back to Hub
+          </button>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const poolPhases = [...tournament.phases]
+    .filter((p) => p.type === 'pool')
+    .sort((a, b) => a.order - b.order);
+
+  const statIcons = [Flame, Shield, Trophy, TrendingUp];
+
+  return (
+    <AppShell tournament={tournament}>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-fg">Analysis & Rankings</h1>
+          <p className="text-sm text-fg-muted">
+            Automatically updated after every match with live progress, overall rankings, pool standings, and team statistics.
+          </p>
+        </div>
+
+        {/* Tournament Progress Bar Card */}
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-accent" />
+              <h2 className="text-base font-bold text-fg">Tournament Progress</h2>
+            </div>
+            <span className="font-mono text-lg font-extrabold tabular-nums text-accent">
+              {analysis.progress.percentComplete}%
+            </span>
+          </div>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-surface-elevated">
+            <div
+              className="h-full rounded-full bg-accent transition-all duration-300"
+              style={{ width: `${analysis.progress.percentComplete}%` }}
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs text-fg-muted tabular-nums">
+            <span>
+              <strong className="text-fg">{analysis.progress.finished}</strong> finished
+            </span>
+            <span>
+              <strong className="text-live">{analysis.progress.running}</strong> running
+            </span>
+            <span>
+              <strong className="text-upcoming">{analysis.progress.upcoming}</strong> upcoming
+            </span>
+            <span>
+              <strong className="text-fg">{analysis.progress.totalPlayable}</strong> total playable matches
+            </span>
+          </div>
+        </div>
+
+        {/* Team Statistics Highlights */}
+        {analysis.stats.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {analysis.stats.map((stat, idx) => {
+              const Icon = statIcons[idx % statIcons.length];
+              const team = teamsById.get(stat.teamId);
+              return (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl border border-border bg-surface p-4 shadow-xs"
+                >
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-fg-muted">
+                    <span>{stat.label}</span>
+                    <Icon className="h-4 w-4 text-accent" />
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 rounded-full shrink-0"
+                      style={{ backgroundColor: team?.color ?? '#64748b' }}
+                    />
+                    <span className="truncate text-base font-extrabold text-fg">
+                      {team?.name ?? stat.teamId}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-mono text-xl font-black tabular-nums text-accent">
+                    {stat.value}
+                  </div>
+                  <div className="mt-0.5 text-xs text-fg-muted">{stat.detail}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Overall Tournament Ranking */}
+        <div className="rounded-2xl border border-border bg-surface shadow-xs overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border bg-surface-elevated/60 px-5 py-3.5">
+            <Award className="h-5 w-5 text-warning" />
+            <h2 className="text-base font-bold text-fg">Overall Tournament Ranking</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase tracking-wider text-fg-muted">
+                  <th className="py-2.5 pl-5 pr-3">Rank</th>
+                  <th className="py-2.5 pr-3">Team</th>
+                  <th className="px-3 py-2.5">Status / Placement</th>
+                  <th className="px-2 py-2.5 text-center">P</th>
+                  <th className="px-2 py-2.5 text-center">W-T-L</th>
+                  <th className="px-2 py-2.5 text-center">Sets</th>
+                  <th className="py-2.5 pl-2 pr-5 text-right">Points +/-</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {analysis.overallRanking.map((row) => {
+                  const team = teamsById.get(row.teamId);
+                  const diff = row.pointsFor - row.pointsAgainst;
+                  return (
+                    <tr key={row.teamId} className="hover:bg-surface-elevated/50">
+                      <td className="py-3 pl-5 pr-3 font-extrabold text-fg">
+                        {row.rank === 1 ? '🥇 1' : row.rank === 2 ? '🥈 2' : row.rank === 3 ? '🥉 3' : row.rank}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="h-3 w-3 rounded-full shrink-0"
+                            style={{ backgroundColor: team?.color ?? '#64748b' }}
+                          />
+                          <span className="font-bold text-fg">{team?.name ?? row.teamId}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-xs text-fg-muted">{row.sourceLabel}</td>
+                      <td className="px-2 py-3 text-center text-fg-muted">{row.played}</td>
+                      <td className="px-2 py-3 text-center font-semibold text-fg">
+                        {row.wins}-{row.ties}-{row.losses}
+                      </td>
+                      <td className="px-2 py-3 text-center text-fg-muted">
+                        {row.setsFor}:{row.setsAgainst}
+                      </td>
+                      <td className="py-3 pl-2 pr-5 text-right font-mono font-bold text-fg">
+                        {row.pointsFor}:{row.pointsAgainst}{' '}
+                        <span className="text-xs font-normal text-fg-muted">
+                          ({diff > 0 ? `+${diff}` : diff})
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Pool Standings Breakdown */}
+        {poolPhases.map((phase) => (
+          <div key={phase.id} className="space-y-3">
+            <h2 className="text-base font-bold text-fg">{phase.name} — Standings</h2>
+            <PoolGroupsView tournament={tournament} phase={phase} analysis={analysis} />
+          </div>
+        ))}
+      </div>
+    </AppShell>
+  );
+}
