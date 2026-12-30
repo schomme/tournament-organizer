@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computeSchedule, getEffectiveParallelLimit } from '../scheduler';
+import {
+  computeSchedule,
+  getEffectiveParallelLimit,
+  selectNextStartableBatch,
+} from '../scheduler';
 import { createEmptyMatch } from '../generators/poolGenerator';
 import { SPORT_PRESETS } from '../presets';
 import type { Tournament } from '../types';
@@ -77,5 +81,39 @@ describe('scheduler', () => {
     const scheduled = computeSchedule(t);
     const m2 = scheduled.matches.find((m) => m.id === 'm2')!;
     expect(m2.computedScheduledTime).toBe('2026-06-15T10:30');
+  });
+
+  it('selects up to 3 non-conflicting timed pool matches across 3 fields without double-booking teams', () => {
+    const t = makeScheduleTournament(3);
+    const mkTeamMatch = (id: string, h: string, a: string, fieldId: string | null = null) =>
+      createEmptyMatch({
+        id,
+        phaseId: 'p1',
+        groupId: 'g1',
+        roundIndex: 0,
+        matchIndex: 0,
+        label: id,
+        homeSource: { kind: 'team', teamId: h },
+        awaySource: { kind: 'team', teamId: a },
+        homeTeamId: h,
+        awayTeamId: a,
+        fieldId,
+      });
+
+    // m2 shares team t1 with m1, so batch should skip m2 and pick m1, m3, m4 across f1, f2, f3
+    t.matches = [
+      mkTeamMatch('m1', 't1', 't2'),
+      mkTeamMatch('m2', 't1', 't3'),
+      mkTeamMatch('m3', 't3', 't4', 'f3'), // pre-assigned to Field 3
+      mkTeamMatch('m4', 't5', 't6'),
+    ];
+    t.matchQueueOrder = ['m1', 'm2', 'm3', 'm4'];
+
+    const batch = selectNextStartableBatch(t, { timedPoolOnly: true });
+    expect(batch).toEqual([
+      { matchId: 'm1', fieldId: 'f1' },
+      { matchId: 'm3', fieldId: 'f3' },
+      { matchId: 'm4', fieldId: 'f2' },
+    ]);
   });
 });

@@ -25,6 +25,7 @@ import {
   evaluateMatch,
   getDownstreamImpact,
   getEffectiveParallelLimit,
+  selectNextStartableBatch,
   type Match,
   type MatchStatus,
   type Phase,
@@ -375,6 +376,8 @@ export function LiveOperationsPage() {
   const navigate = useNavigate();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
   const startMatch = useTournamentStore((s) => s.startMatch);
+  const startNextBatch = useTournamentStore((s) => s.startNextBatch);
+  const toggleAllRunningTimers = useTournamentStore((s) => s.toggleAllRunningTimers);
   const moveMatchInQueue = useTournamentStore((s) => s.moveMatchInQueue);
   const setMatchField = useTournamentStore((s) => s.setMatchField);
   const setMatchScheduledTime = useTournamentStore((s) => s.setMatchScheduledTime);
@@ -422,6 +425,20 @@ export function LiveOperationsPage() {
   const freeFields = tournament.fields.filter((f) => !busyFieldIds.has(f.id));
   const parallelLimit = getEffectiveParallelLimit(tournament);
   const canStartMore = runningMatches.length < parallelLimit;
+
+  const nextBatch = selectNextStartableBatch(tournament);
+  const nextTimedPoolBatch = selectNextStartableBatch(tournament, { timedPoolOnly: true });
+  const batchToStart = nextTimedPoolBatch.length > 0 ? nextTimedPoolBatch : nextBatch;
+  const batchMatchIds = new Set(batchToStart.map((b) => b.matchId));
+  const isBatchTimed =
+    batchToStart.length > 0 &&
+    batchToStart.every((b) => {
+      const m = matchesById.get(b.matchId);
+      const p = m ? phasesById.get(m.phaseId) : undefined;
+      return p?.rules.mode === 'time';
+    });
+  const anyRunningTimerActive = runningMatches.some((m) => m.timer.startedAt !== null);
+  const anyRunningTimerPaused = runningMatches.some((m) => m.timer.startedAt === null);
 
   const upcomingQueue = tournament.matchQueueOrder
     .map((mId) => matchesById.get(mId))
@@ -488,12 +505,56 @@ export function LiveOperationsPage() {
 
         {/* Currently Running Matches */}
         <section className="space-y-3">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-            Currently Running
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
+              Currently Running
+            </h2>
+            {runningMatches.length >= 2 && (
+              <div className="flex items-center gap-1.5">
+                {anyRunningTimerActive && (
+                  <button
+                    type="button"
+                    onClick={() => toggleAllRunningTimers(tournament.id, 'pause')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-fg-muted hover:border-accent hover:text-fg"
+                  >
+                    <Pause className="h-3.5 w-3.5" />
+                    Pause All Timers
+                  </button>
+                )}
+                {anyRunningTimerPaused && (
+                  <button
+                    type="button"
+                    onClick={() => toggleAllRunningTimers(tournament.id, 'resume')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-live hover:border-live"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    Resume All Timers
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           {runningMatches.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-surface p-6 text-center text-sm text-fg-muted">
-              No matches are currently running. Start any ready match from the queue below.
+            <div className="rounded-2xl border border-dashed border-border bg-surface p-6 text-center space-y-3">
+              <p className="text-sm text-fg-muted">
+                No matches are currently running. Start the next wave across your available fields or pick a match from the queue below.
+              </p>
+              {batchToStart.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    startNextBatch(
+                      tournament.id,
+                      nextTimedPoolBatch.length > 0 ? { timedPoolOnly: true } : undefined
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-live px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:opacity-90"
+                >
+                  <Play className="h-4 w-4" />
+                  Start Next {batchToStart.length} Match{batchToStart.length !== 1 ? 'es' : ''}
+                  {isBatchTimed && batchToStart.length > 1 ? ' (Synced Timer)' : ''}
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
@@ -518,15 +579,34 @@ export function LiveOperationsPage() {
 
         {/* Upcoming Queue */}
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
               Up Next Queue ({upcomingQueue.length})
             </h2>
-            {!canStartMore && (
-              <span className="text-xs font-semibold text-warning">
-                Parallel match cap reached ({parallelLimit}/{parallelLimit}) — finish a match to start another
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {canStartMore && batchToStart.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    startNextBatch(
+                      tournament.id,
+                      nextTimedPoolBatch.length > 0 ? { timedPoolOnly: true } : undefined
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-live px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-90"
+                  title="Start the next wave of non-conflicting matches across all available fields with a synchronized timer"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Start Next {batchToStart.length} Match{batchToStart.length !== 1 ? 'es' : ''}
+                  {isBatchTimed && batchToStart.length > 1 ? ' (Synced)' : ''}
+                </button>
+              )}
+              {!canStartMore && (
+                <span className="text-xs font-semibold text-warning">
+                  Parallel match cap reached ({parallelLimit}/{parallelLimit}) — finish a match to start another
+                </span>
+              )}
+            </div>
           </div>
 
           {upcomingQueue.length === 0 ? (
@@ -535,9 +615,10 @@ export function LiveOperationsPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              {upcomingQueue.map((m, idx) => {
+              {upcomingQueue.map((m) => {
                 const phase = phasesById.get(m.phaseId);
                 const ready = Boolean(m.homeTeamId && m.awayTeamId);
+                const inNextBatch = batchMatchIds.has(m.id);
                 const suggestedField =
                   (m.fieldId && !busyFieldIds.has(m.fieldId) ? m.fieldId : null) ??
                   freeFields[0]?.id ??
@@ -548,7 +629,7 @@ export function LiveOperationsPage() {
                   <div
                     key={m.id}
                     className={`flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${
-                      idx < parallelLimit && ready
+                      inNextBatch && ready
                         ? 'border-upcoming/40 bg-surface shadow-2xs'
                         : 'border-border bg-surface'
                     }`}

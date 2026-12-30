@@ -6,6 +6,7 @@ import {
   evaluateMatch,
   normalizeMatchRules,
   recomputeTournament,
+  selectNextStartableBatch,
   type Field,
   type Match,
   type MatchStatus,
@@ -108,6 +109,7 @@ interface TournamentStoreState {
 
   // Live Match Operations
   startMatch: (id: string, matchId: string, fieldId: string | null) => void;
+  startNextBatch: (id: string, options?: { timedPoolOnly?: boolean }) => number;
   stopMatchToUpcoming: (id: string, matchId: string) => void;
   updateMatchSets: (id: string, matchId: string, sets: SetScore[]) => void;
   incrementSetScore: (
@@ -133,6 +135,7 @@ interface TournamentStoreState {
 
   // Timer Controls
   toggleMatchTimer: (id: string, matchId: string) => void;
+  toggleAllRunningTimers: (id: string, action: 'pause' | 'resume') => void;
   resetMatchTimer: (id: string, matchId: string) => void;
 
   // Queue & Slot Overrides
@@ -554,6 +557,34 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     commitTournament(set, { ...t, matches });
   },
 
+  startNextBatch: (id, options) => {
+    const t = get().tournaments[id];
+    if (!t) return 0;
+    const batch = selectNextStartableBatch(t, options);
+    if (batch.length === 0) return 0;
+
+    const assignmentMap = new Map(batch.map((b) => [b.matchId, b.fieldId]));
+    const sharedNow = Date.now();
+
+    const matches = t.matches.map((m) => {
+      if (!assignmentMap.has(m.id)) return m;
+      const sets = m.sets.length > 0 ? m.sets : [{ home: 0, away: 0 }];
+      return {
+        ...m,
+        status: 'running' as const,
+        fieldId: assignmentMap.get(m.id) ?? m.fieldId ?? t.fields[0]?.id ?? null,
+        sets,
+        timer: {
+          elapsedSeconds: m.timer.elapsedSeconds,
+          startedAt: sharedNow,
+        },
+      };
+    });
+
+    commitTournament(set, { ...t, matches });
+    return batch.length;
+  },
+
   stopMatchToUpcoming: (id, matchId) => {
     const t = get().tournaments[id];
     if (!t) return;
@@ -694,6 +725,30 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
         ...m,
         timer: { elapsedSeconds: m.timer.elapsedSeconds, startedAt: Date.now() },
       };
+    });
+    commitTournament(set, { ...t, matches });
+  },
+
+  toggleAllRunningTimers: (id, action) => {
+    const t = get().tournaments[id];
+    if (!t) return;
+    const sharedNow = Date.now();
+    const matches = t.matches.map((m) => {
+      if (m.status !== 'running') return m;
+      if (action === 'pause' && m.timer.startedAt !== null) {
+        const extra = Math.floor((sharedNow - m.timer.startedAt) / 1000);
+        return {
+          ...m,
+          timer: { elapsedSeconds: m.timer.elapsedSeconds + extra, startedAt: null },
+        };
+      }
+      if (action === 'resume' && m.timer.startedAt === null) {
+        return {
+          ...m,
+          timer: { elapsedSeconds: m.timer.elapsedSeconds, startedAt: sharedNow },
+        };
+      }
+      return m;
     });
     commitTournament(set, { ...t, matches });
   },

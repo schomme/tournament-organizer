@@ -82,4 +82,28 @@ describe('Tournament Organizer UI integration', () => {
     fireEvent.click(within(header).getByRole('button', { name: /live & next/i }));
     expect(screen.getByText(/Up Next/i)).toBeInTheDocument();
   });
+
+  it('starts the next 3 timed pool matches on 3 fields with one click and synchronized timers', () => {
+    const created = useTournamentStore.getState().createTournament({
+      name: '3-Field Timed Soccer Cup',
+      sportPresetId: 'soccer',
+      fieldCount: 3,
+      teamNames: ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4'],
+    });
+
+    window.location.hash = `#/t/${created.id}/live`;
+    render(<App />);
+
+    const startBatchBtn = screen.getAllByRole('button', { name: /start next 3 matches/i })[0];
+    fireEvent.click(startBatchBtn);
+
+    const updated = useTournamentStore.getState().tournaments[created.id];
+    const running = updated.matches.filter((m) => m.status === 'running');
+    expect(running.length).toBe(3);
+    // All 3 matches share the exact same timer start timestamp and distinct fields
+    const startTimes = new Set(running.map((m) => m.timer.startedAt));
+    const fields = new Set(running.map((m) => m.fieldId));
+    expect(startTimes.size).toBe(1);
+    expect(fields.size).toBe(3);
+  });
 });

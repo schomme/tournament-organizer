@@ -11,6 +11,78 @@ function addMinutesToLocalIso(isoStart: string, minutesToAdd: number): string | 
   )}:${pad(target.getMinutes())}`;
 }
 
+export interface BatchStartAssignment {
+  matchId: string;
+  fieldId: string | null;
+}
+
+/**
+ * Selects the next batch of ready upcoming matches to start simultaneously across
+ * available fields, respecting maxParallelMatches, avoiding field collisions,
+ * and never double-booking a team on two courts at once.
+ */
+export function selectNextStartableBatch(
+  tournament: Tournament,
+  options?: { timedPoolOnly?: boolean }
+): BatchStartAssignment[] {
+  const runningMatches = tournament.matches.filter((m) => m.status === 'running');
+  const parallelLimit = getEffectiveParallelLimit(tournament);
+  const availableSlots = Math.max(0, parallelLimit - runningMatches.length);
+  if (availableSlots === 0) return [];
+
+  const phasesById = new Map(tournament.phases.map((p) => [p.id, p]));
+  const matchesById = new Map(tournament.matches.map((m) => [m.id, m]));
+  const validFieldIds = new Set(tournament.fields.map((f) => f.id));
+
+  const busyFieldIds = new Set<string>();
+  const busyTeamIds = new Set<string>();
+  for (const m of runningMatches) {
+    if (m.fieldId) busyFieldIds.add(m.fieldId);
+    if (m.homeTeamId) busyTeamIds.add(m.homeTeamId);
+    if (m.awayTeamId) busyTeamIds.add(m.awayTeamId);
+  }
+
+  const picked: Match[] = [];
+  for (const matchId of tournament.matchQueueOrder) {
+    if (picked.length >= availableSlots) break;
+    const m = matchesById.get(matchId);
+    if (!m || m.status !== 'upcoming' || !m.homeTeamId || !m.awayTeamId) continue;
+    if (busyTeamIds.has(m.homeTeamId) || busyTeamIds.has(m.awayTeamId)) continue;
+
+    if (options?.timedPoolOnly) {
+      const phase = phasesById.get(m.phaseId);
+      if (!phase || phase.type !== 'pool' || phase.rules.mode !== 'time') continue;
+    }
+
+    picked.push(m);
+    busyTeamIds.add(m.homeTeamId);
+    busyTeamIds.add(m.awayTeamId);
+  }
+
+  // Reserve explicitly pre-assigned free fields first, then fill remaining matches with free fields
+  const assignedField = new Map<string, string | null>();
+  for (const m of picked) {
+    if (m.fieldId && validFieldIds.has(m.fieldId) && !busyFieldIds.has(m.fieldId)) {
+      assignedField.set(m.id, m.fieldId);
+      busyFieldIds.add(m.fieldId);
+    }
+  }
+
+  const remainingFreeFields = tournament.fields
+    .map((f) => f.id)
+    .filter((fId) => !busyFieldIds.has(fId));
+
+  let freeCursor = 0;
+  return picked.map((m) => {
+    if (assignedField.has(m.id)) {
+      return { matchId: m.id, fieldId: assignedField.get(m.id) ?? null };
+    }
+    const fieldId = remainingFreeFields[freeCursor] ?? null;
+    if (fieldId) freeCursor += 1;
+    return { matchId: m.id, fieldId };
+  });
+}
+
 export function getEffectiveParallelLimit(tournament: Tournament): number {
   const fieldCount = Math.max(1, tournament.fields.length);
   const cap = tournament.maxParallelMatches > 0 ? tournament.maxParallelMatches : fieldCount;
