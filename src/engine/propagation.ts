@@ -207,7 +207,8 @@ export function recomputeTournament(tournament: Tournament): Tournament {
       match.homeTeamId = homeRes.teamId;
       match.awayTeamId = awayRes.teamId;
 
-      // Double-Out Grand Final Reset (GF2) handling
+      // Double-Out Grand Final Reset (GF2) handling:
+      // Keep GF2 unpopulated until GF1 finishes with the Losers Bracket finalist winning (away).
       if (match.isBracketReset) {
         const gf1 = matches.find(
           (m) =>
@@ -219,16 +220,28 @@ export function recomputeTournament(tournament: Tournament): Tournament {
           if (gf1.status === 'finished' || gf1.status === 'forfeit') {
             if (gf1.winnerSide === 'home') {
               // Winners Bracket champion won GF1 -> no reset needed
+              match.homeTeamId = null;
+              match.awayTeamId = null;
               match.status = 'skipped';
               match.winnerSide = null;
               match.winnerTeamId = null;
               match.loserTeamId = null;
-            } else if (gf1.winnerSide === 'away' && match.status === 'skipped') {
-              // Losers Bracket champion beat WB champion -> activate GF2!
+            } else if (gf1.winnerSide === 'away') {
+              // Losers Bracket champion beat WB champion -> unlock GF2 with both finalists!
+              if (match.status === 'skipped') {
+                match.status = 'upcoming';
+              }
+            } else {
+              match.homeTeamId = null;
+              match.awayTeamId = null;
+            }
+          } else {
+            // GF1 has not finished yet -> GF2 stays locked as placeholder (cannot be started early)
+            match.homeTeamId = null;
+            match.awayTeamId = null;
+            if (match.status === 'skipped') {
               match.status = 'upcoming';
             }
-          } else if (match.status === 'skipped') {
-            match.status = 'upcoming';
           }
         }
       } else if (
@@ -348,4 +361,53 @@ export function getDownstreamImpact(tournament: Tournament, matchId: string): Ma
   }
 
   return impacted;
+}
+
+/**
+ * Resets any downstream matches impacted by editing `editedMatchId` whose resolved
+ * participants changed compared to `beforeTournament`, preventing stale scores from
+ * attaching to a newly advancing team.
+ */
+export function resetStaleDownstreamMatches(
+  beforeTournament: Tournament,
+  afterTournament: Tournament,
+  editedMatchId: string
+): Tournament {
+  const impacted = getDownstreamImpact(beforeTournament, editedMatchId);
+  if (impacted.length === 0) return afterTournament;
+
+  const beforeById = new Map(beforeTournament.matches.map((m) => [m.id, m]));
+  const staleIds = new Set<string>();
+
+  for (const dep of impacted) {
+    const beforeM = beforeById.get(dep.id);
+    const afterM = afterTournament.matches.find((m) => m.id === dep.id);
+    if (!beforeM || !afterM) continue;
+    if (beforeM.homeTeamId !== afterM.homeTeamId || beforeM.awayTeamId !== afterM.awayTeamId) {
+      staleIds.add(dep.id);
+    }
+  }
+
+  if (staleIds.size === 0) return afterTournament;
+
+  const cleaned: Tournament = {
+    ...afterTournament,
+    matches: afterTournament.matches.map((m) =>
+      staleIds.has(m.id)
+        ? {
+            ...m,
+            status: 'upcoming' as const,
+            sets: [],
+            tiebreak: null,
+            forfeitWinner: null,
+            winnerSide: null,
+            winnerTeamId: null,
+            loserTeamId: null,
+            timer: { elapsedSeconds: 0, startedAt: null },
+          }
+        : m
+    ),
+  };
+
+  return recomputeTournament(cleaned);
 }

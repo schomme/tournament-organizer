@@ -23,6 +23,13 @@ export function normalizeMatchRules(phaseType: PhaseType, rules: MatchRules): Ma
   }
   const canTie = phaseType === 'pool' && bestOfSets === 1 && rules.mode === 'time';
   const targetPoints = Math.max(1, Math.floor(rules.targetPoints || 1));
+  const decidingSetTargetPoints =
+    bestOfSets > 1 &&
+    rules.mode === 'points' &&
+    rules.decidingSetTargetPoints !== null &&
+    rules.decidingSetTargetPoints !== undefined
+      ? Math.max(1, Math.floor(rules.decidingSetTargetPoints))
+      : null;
   const pointCap =
     rules.pointCap !== null && rules.pointCap !== undefined
       ? Math.max(targetPoints, Math.floor(rules.pointCap))
@@ -32,6 +39,7 @@ export function normalizeMatchRules(phaseType: PhaseType, rules: MatchRules): Ma
     ...rules,
     bestOfSets,
     targetPoints,
+    decidingSetTargetPoints,
     pointCap,
     durationMinutes: Math.max(1, Math.floor(rules.durationMinutes || 1)),
     allowTie: canTie ? Boolean(rules.allowTie) : false,
@@ -45,7 +53,8 @@ export function setsNeededToWin(bestOfSets: number): number {
 export function evaluateSet(
   set: SetScore,
   rules: MatchRules,
-  isTimeMode: boolean
+  isTimeMode: boolean,
+  isDecidingSet = false
 ): { winner: 'home' | 'away' | 'tie' | null; complete: boolean } {
   const { home, away } = set;
   if (home < 0 || away < 0) {
@@ -58,17 +67,28 @@ export function evaluateSet(
     return { winner: 'tie', complete: true };
   }
 
-  // Points mode
+  // Points mode (use decidingSetTargetPoints on the final deciding set if configured, e.g. 15 in Volleyball)
+  const effectiveTarget =
+    isDecidingSet && rules.decidingSetTargetPoints
+      ? rules.decidingSetTargetPoints
+      : rules.targetPoints;
+  const effectiveCap =
+    rules.pointCap !== null && rules.pointCap !== undefined
+      ? isDecidingSet && rules.decidingSetTargetPoints && rules.decidingSetTargetPoints < rules.targetPoints
+        ? Math.max(effectiveTarget, rules.pointCap - (rules.targetPoints - effectiveTarget))
+        : rules.pointCap
+      : null;
+
   const leader = Math.max(home, away);
   const trailer = Math.min(home, away);
   const diff = leader - trailer;
 
-  if (leader < rules.targetPoints) {
+  if (leader < effectiveTarget) {
     return { winner: null, complete: false };
   }
 
   if (rules.winByTwo) {
-    const reachedCap = rules.pointCap !== null && leader >= rules.pointCap;
+    const reachedCap = effectiveCap !== null && leader >= effectiveCap;
     if (diff < 2 && !reachedCap) {
       return { winner: null, complete: false };
     }
@@ -133,10 +153,12 @@ export function evaluateMatch(
   let homePoints = 0;
   let awayPoints = 0;
 
-  for (const s of match.sets) {
+  for (let sIdx = 0; sIdx < match.sets.length; sIdx++) {
+    const s = match.sets[sIdx];
+    const isDecidingSet = rules.bestOfSets > 1 && sIdx === rules.bestOfSets - 1;
     homePoints += s.home;
     awayPoints += s.away;
-    const res = evaluateSet(s, rules, isTimeMode);
+    const res = evaluateSet(s, rules, isTimeMode, isDecidingSet);
     if (res.complete) {
       if (res.winner === 'home') homeSets += 1;
       else if (res.winner === 'away') awaySets += 1;

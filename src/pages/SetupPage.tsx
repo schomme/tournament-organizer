@@ -1325,24 +1325,50 @@ function PhaseConfigCard({
 
         {phase.rules.mode === 'points' ? (
           <>
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-fg-muted">
-                {t('targetPoints')}
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={phase.rules.targetPoints}
-                onChange={(e) =>
-                  onUpdate({
-                    rules: {
-                      ...phase.rules,
-                      targetPoints: Math.max(1, Number(e.target.value) || 1),
-                    },
-                  })
-                }
-                className="mt-1 w-full rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-bold text-fg"
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-fg-muted">
+                  {t('targetPoints')}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={phase.rules.targetPoints}
+                  onChange={(e) =>
+                    onUpdate({
+                      rules: {
+                        ...phase.rules,
+                        targetPoints: Math.max(1, Number(e.target.value) || 1),
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-bold text-fg"
+                />
+              </div>
+              {phase.rules.bestOfSets > 1 && (
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-fg-muted truncate">
+                    {t('decidingSetTarget')}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    placeholder={t('decidingSetPlaceholder')}
+                    value={phase.rules.decidingSetTargetPoints ?? ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        rules: {
+                          ...phase.rules,
+                          decidingSetTargetPoints: e.target.value
+                            ? Math.max(1, Number(e.target.value))
+                            : null,
+                        },
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-bold text-fg"
+                  />
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-3 pt-4">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-fg cursor-pointer">

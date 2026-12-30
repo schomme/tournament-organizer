@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildTournamentStructure } from '../generators/tournamentBuilder';
-import { getDownstreamImpact, recomputeTournament } from '../propagation';
+import {
+  getDownstreamImpact,
+  recomputeTournament,
+  resetStaleDownstreamMatches,
+} from '../propagation';
+import { computeTournamentAnalysis } from '../analysis';
 import { SPORT_PRESETS, TEAM_COLOR_PALETTE } from '../presets';
 import type { Tournament } from '../types';
 
@@ -144,23 +149,46 @@ describe('propagation and downstream impact', () => {
     // LB Final
     finishMatch('p_do_do_lb_r2_m1', 2, 1);
 
-    // Verify GF1 has WB winner vs LB winner
+    // Verify GF1 has WB winner vs LB winner, while GF2 stays LOCKED (unpopulated) until GF1 finishes!
     const gf1 = t.matches.find((m) => m.id === 'p_do_do_gf1')!;
+    const gf2BeforeGf1 = t.matches.find((m) => m.id === 'p_do_do_gf2')!;
     expect(gf1.homeTeamId).not.toBeNull();
     expect(gf1.awayTeamId).not.toBeNull();
+    expect(gf2BeforeGf1.homeTeamId).toBeNull();
+    expect(gf2BeforeGf1.awayTeamId).toBeNull();
 
-    // Case 1: WB winner (home) wins GF1 -> GF2 is skipped
+    // Case 1: WB winner (home) wins GF1 -> GF2 is skipped and champion is crowned
     finishMatch('p_do_do_gf1', 3, 1);
     expect(t.matches.find((m) => m.id === 'p_do_do_gf2')?.status).toBe('skipped');
+    expect(computeTournamentAnalysis(t).overallRanking[0].sourceLabel.endsWith('Champion')).toBe(
+      true
+    );
 
-    // Case 2: Edit GF1 so LB winner (away) wins -> GF2 activates!
+    // Case 2: Edit GF1 so LB winner (away) wins -> GF2 unlocks with both finalists, and NO champion crowned yet!
     finishMatch('p_do_do_gf1', 1, 3);
-    expect(t.matches.find((m) => m.id === 'p_do_do_gf2')?.status).toBe('upcoming');
+    const gf2Unlocked = t.matches.find((m) => m.id === 'p_do_do_gf2')!;
+    expect(gf2Unlocked.status).toBe('upcoming');
+    expect(gf2Unlocked.homeTeamId).toBe(gf1.homeTeamId);
+    expect(gf2Unlocked.awayTeamId).toBe(gf1.awayTeamId);
+    expect(computeTournamentAnalysis(t).overallRanking[0].sourceLabel.endsWith('Champion')).toBe(
+      false
+    );
 
-    // Downstream impact check: editing a pool match should flag finished Double Out matches
-    const firstPoolMatch = t.matches.find((m) => m.phaseId === 'p_pool')!;
-    const impacted = getDownstreamImpact(t, firstPoolMatch.id);
+    // Downstream impact check + resetting stale downstream matches when a past result changes teams
+    const beforeEdit = t;
+    const wbR1m1 = t.matches.find((m) => m.id === 'p_do_do_wb_r1_m1')!;
+    const impacted = getDownstreamImpact(t, wbR1m1.id);
     expect(impacted.length).toBeGreaterThan(0);
-    expect(impacted.some((m) => m.phaseId === 'p_do')).toBe(true);
+
+    const flipped = recomputeTournament({
+      ...t,
+      matches: t.matches.map((m) =>
+        m.id === wbR1m1.id ? { ...m, sets: [{ home: 0, away: 2 }] } : m
+      ),
+    });
+    const cleaned = resetStaleDownstreamMatches(beforeEdit, flipped, wbR1m1.id);
+    const wbFinalAfterReset = cleaned.matches.find((m) => m.id === 'p_do_do_wb_r2_m1')!;
+    expect(wbFinalAfterReset.status).toBe('upcoming');
+    expect(wbFinalAfterReset.sets).toEqual([]);
   });
 });

@@ -56,11 +56,12 @@ export const SPORT_PRESETS: Record<SportPresetId, SportPreset> = {
   volleyball: {
     id: 'volleyball',
     name: 'Volleyball',
-    description: 'Best-of-3 sets to 25 points (win by 2) with set-difference tie-breakers.',
+    description: 'Best-of-3 sets to 25 points (deciding set to 15, win by 2) with set-difference tie-breakers.',
     poolRules: {
       bestOfSets: 3,
       mode: 'points',
       targetPoints: 25,
+      decidingSetTargetPoints: 15,
       winByTwo: true,
       pointCap: 30,
       durationMinutes: 25,
@@ -74,6 +75,7 @@ export const SPORT_PRESETS: Record<SportPresetId, SportPreset> = {
       bestOfSets: 3,
       mode: 'points',
       targetPoints: 25,
+      decidingSetTargetPoints: 15,
       winByTwo: true,
       pointCap: 30,
       durationMinutes: 30,

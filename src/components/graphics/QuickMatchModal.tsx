@@ -64,6 +64,7 @@ export function QuickMatchModal({ tournament, matchId, onClose }: QuickMatchModa
   const [editTiebreak, setEditTiebreak] = useState<TiebreakScore | null>(null);
   const [editStatus, setEditStatus] = useState<MatchStatus>('finished');
   const [editForfeitWinner, setEditForfeitWinner] = useState<'home' | 'away' | null>(null);
+  const [resetStaleDownstream, setResetStaleDownstream] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForfeit, setShowForfeit] = useState(false);
 
@@ -75,6 +76,7 @@ export function QuickMatchModal({ tournament, matchId, onClose }: QuickMatchModa
     setEditTiebreak(match.tiebreak ? { ...match.tiebreak } : null);
     setEditStatus(match.status);
     setEditForfeitWinner(match.forfeitWinner ?? null);
+    setResetStaleDownstream(true);
     setError(null);
     setShowForfeit(false);
   }, [match?.id, match?.status]);
@@ -440,6 +442,15 @@ export function QuickMatchModal({ tournament, matchId, onClose }: QuickMatchModa
                     list: impactedMatches.map((im) => im.label).join(', '),
                   })}
                 </p>
+                <label className="mt-2 flex items-center gap-2 text-fg cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={resetStaleDownstream}
+                    onChange={(e) => setResetStaleDownstream(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-warning"
+                  />
+                  <span className="font-semibold">{t('resetStaleDownstreamCheckbox')}</span>
+                </label>
               </div>
             )}
 
@@ -558,6 +569,7 @@ export function QuickMatchModal({ tournament, matchId, onClose }: QuickMatchModa
                     tiebreak: editTiebreak,
                     status: editStatus,
                     forfeitWinner: editForfeitWinner,
+                    resetStaleDownstream,
                   });
                   if (!res.ok) {
                     setError(translateScoringValidationError(language, res.error));

@@ -8,7 +8,9 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  FileSpreadsheet,
   Flag,
+  Maximize2,
   Minus,
   Pause,
   Play,
@@ -25,10 +27,12 @@ import { AppShell } from '../components/layout/AppShell';
 import { Modal } from '../components/common/Modal';
 import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
+import { CourtsideScoreboardModal } from '../components/live/CourtsideScoreboardModal';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { localizeMatchLabel, translateScoringValidationError } from '../i18n/translations';
 import { loadSoundEnabled, playTimerHorn, saveSoundEnabled } from '../utils/soundAlert';
+import { buildScheduleCsv, downloadCsv } from '../utils/csvExport';
 import {
   evaluateMatch,
   getDownstreamImpact,
@@ -47,12 +51,14 @@ function LiveMatchCard({
   phase,
   teamsById,
   fieldName,
+  onOpenCourtside,
 }: {
   tournamentId: string;
   match: Match;
   phase: Phase;
   teamsById: Map<string, { id: string; name: string; color: string; shortTag?: string; players: string[] }>;
   fieldName: string;
+  onOpenCourtside: (matchId: string) => void;
 }) {
   const { t, language } = useTranslation();
   const incrementSetScore = useTournamentStore((s) => s.incrementSetScore);
@@ -355,6 +361,14 @@ function LiveMatchCard({
             </button>
             <button
               type="button"
+              onClick={() => onOpenCourtside(match.id)}
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-accent hover:border-accent"
+            >
+              <Maximize2 className="h-3 w-3" />
+              {t('courtsideBtn')}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowForfeit((v) => !v)}
               className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-warning"
             >
@@ -398,11 +412,13 @@ export function LiveOperationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
   const [forfeitQueueMatchId, setForfeitQueueMatchId] = useState<string | null>(null);
+  const [courtsideMatchId, setCourtsideMatchId] = useState<string | null>(null);
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [editSets, setEditSets] = useState<SetScore[]>([]);
   const [editTiebreak, setEditTiebreak] = useState<TiebreakScore | null>(null);
   const [editStatus, setEditStatus] = useState<MatchStatus>('finished');
   const [editForfeitWinner, setEditForfeitWinner] = useState<'home' | 'away' | null>(null);
+  const [resetStaleDownstream, setResetStaleDownstream] = useState(true);
   const [editError, setEditError] = useState<string | null>(null);
 
   const teamsById = useMemo(
@@ -522,6 +538,18 @@ export function LiveOperationsPage() {
     (m) => m.status === 'finished' || m.status === 'forfeit'
   );
 
+  // Track teams currently on court and teams that played in the previous wave for rest badges
+  const runningTeamIds = new Set<string>();
+  for (const rm of runningMatches) {
+    if (rm.homeTeamId) runningTeamIds.add(rm.homeTeamId);
+    if (rm.awayTeamId) runningTeamIds.add(rm.awayTeamId);
+  }
+  const recentCompletedTeamIds = new Set<string>();
+  for (const cm of completedMatches.slice(-parallelLimit)) {
+    if (cm.homeTeamId) recentCompletedTeamIds.add(cm.homeTeamId);
+    if (cm.awayTeamId) recentCompletedTeamIds.add(cm.awayTeamId);
+  }
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isFilterActive = normalizedQuery.length > 0 || phaseFilter !== 'all';
 
@@ -549,6 +577,7 @@ export function LiveOperationsPage() {
     setEditTiebreak(m.tiebreak ? { ...m.tiebreak } : null);
     setEditStatus(m.status);
     setEditForfeitWinner(m.forfeitWinner ?? null);
+    setResetStaleDownstream(true);
     setEditError(null);
   };
 
@@ -564,6 +593,7 @@ export function LiveOperationsPage() {
       tiebreak: editTiebreak,
       status: editStatus,
       forfeitWinner: editForfeitWinner,
+      resetStaleDownstream,
     });
     if (!res.ok) {
       setEditError(translateScoringValidationError(language, res.error));
@@ -599,6 +629,18 @@ export function LiveOperationsPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                const csv = buildScheduleCsv(tournament);
+                const slug = tournament.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                downloadCsv(`schedule-${slug || tournament.id}.csv`, csv);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3 py-1 text-fg hover:border-accent"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-live" />
+              {t('exportScheduleCsv')}
+            </button>
             <button
               type="button"
               onClick={toggleSound}
@@ -743,6 +785,7 @@ export function LiveOperationsPage() {
                     phase={phase}
                     teamsById={teamsById}
                     fieldName={field?.name ?? t('unassignedField')}
+                    onOpenCourtside={setCourtsideMatchId}
                   />
                 );
               })}
@@ -905,6 +948,22 @@ export function LiveOperationsPage() {
                               {m.computedScheduledTime.slice(11, 16)}
                             </span>
                           )}
+                          {((m.homeTeamId && runningTeamIds.has(m.homeTeamId)) ||
+                            (m.awayTeamId && runningTeamIds.has(m.awayTeamId))) && (
+                            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">
+                              {t('badgeOnCourt')}
+                            </span>
+                          )}
+                          {!(
+                            (m.homeTeamId && runningTeamIds.has(m.homeTeamId)) ||
+                            (m.awayTeamId && runningTeamIds.has(m.awayTeamId))
+                          ) &&
+                            ((m.homeTeamId && recentCompletedTeamIds.has(m.homeTeamId)) ||
+                              (m.awayTeamId && recentCompletedTeamIds.has(m.awayTeamId))) && (
+                              <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-fg-muted border border-border">
+                                {t('badgeBackToBack')}
+                              </span>
+                            )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <TeamBadge
@@ -1092,6 +1151,15 @@ export function LiveOperationsPage() {
                     list: impactedMatches.map((im) => im.label).join(', '),
                   })}
                 </p>
+                <label className="mt-2 flex items-center gap-2 text-fg cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={resetStaleDownstream}
+                    onChange={(e) => setResetStaleDownstream(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-warning"
+                  />
+                  <span className="font-semibold">{t('resetStaleDownstreamCheckbox')}</span>
+                </label>
               </div>
             )}
 
@@ -1341,6 +1409,13 @@ export function LiveOperationsPage() {
           </div>
         )}
       </Modal>
+
+      {/* Courtside Fullscreen Touch Scoreboard */}
+      <CourtsideScoreboardModal
+        tournament={tournament}
+        matchId={courtsideMatchId}
+        onClose={() => setCourtsideMatchId(null)}
+      />
     </AppShell>
   );
 }

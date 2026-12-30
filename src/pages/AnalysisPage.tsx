@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Award, CheckCircle2, Flame, Printer, Shield, TrendingUp, Trophy } from 'lucide-react';
+import { Award, CheckCircle2, FileSpreadsheet, Flame, Printer, Shield, TrendingUp, Trophy } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { useTournamentStore } from '../store/useTournamentStore';
@@ -11,6 +11,7 @@ import {
   translateStatLabel,
   translateStatValue,
 } from '../i18n/translations';
+import { buildStandingsCsv, downloadCsv } from '../utils/csvExport';
 import { computeTournamentAnalysis } from '../engine';
 
 export function AnalysisPage() {
@@ -59,14 +60,28 @@ export function AnalysisPage() {
             <h1 className="text-2xl font-extrabold tracking-tight text-fg">{t('analysisTitle')}</h1>
             <p className="text-sm text-fg-muted">{t('analysisSubtitle')}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print inline-flex items-center gap-2 self-start rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-fg hover:border-accent"
-          >
-            <Printer className="h-4 w-4 text-accent" />
-            {t('printPdf')}
-          </button>
+          <div className="no-print flex flex-wrap items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={() => {
+                const csv = buildStandingsCsv(tournament, analysis);
+                const slug = tournament.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                downloadCsv(`standings-${slug || tournament.id}.csv`, csv);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-fg hover:border-accent"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-live" />
+              {t('exportStandingsCsv')}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-fg hover:border-accent"
+            >
+              <Printer className="h-4 w-4 text-accent" />
+              {t('printPdf')}
+            </button>
+          </div>
         </div>
 
         {/* Tournament Progress Bar Card */}

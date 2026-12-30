@@ -147,7 +147,7 @@ export function loadAllTournaments(): Tournament[] {
   return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export function saveTournament(tournament: Tournament): void {
+export function saveTournament(tournament: Tournament): { ok: boolean; error?: string } {
   try {
     localStorage.setItem(`${TOURNAMENT_PREFIX}${tournament.id}`, JSON.stringify(tournament));
     const index = loadTournamentIndex().filter((e) => e.id !== tournament.id);
@@ -160,8 +160,13 @@ export function saveTournament(tournament: Tournament): void {
       updatedAt: tournament.updatedAt,
     });
     localStorage.setItem(INDEX_KEY, JSON.stringify(index));
+    return { ok: true };
   } catch (err) {
     console.error('Failed to save tournament to localStorage:', err);
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Storage quota exceeded',
+    };
   }
 }
 
@@ -549,6 +554,7 @@ export function createFinishedVolleyball16Example(): Tournament {
           bestOfSets: 3,
           mode: 'points',
           targetPoints: 25,
+          decidingSetTargetPoints: 15,
           winByTwo: true,
           pointCap: 30,
           durationMinutes: 30,
@@ -623,7 +629,7 @@ export function createFinishedVolleyball16Example(): Tournament {
     [
       { home: 23, away: 25 },
       { home: 25, away: 21 },
-      { home: 25, away: 19 },
+      { home: 15, away: 11 },
     ],
     [
       { home: 25, away: 22 },
@@ -659,7 +665,7 @@ export function createFinishedVolleyball16Example(): Tournament {
     [
       { home: 25, away: 19 },
       { home: 21, away: 25 },
-      { home: 25, away: 22 },
+      { home: 15, away: 12 },
     ],
     [
       { home: 26, away: 24 },
@@ -711,7 +717,7 @@ export function createFinishedVolleyball16Example(): Tournament {
           sets: [
             { home: 25, away: 22 },
             { home: 24, away: 26 },
-            { home: 27, away: 25 },
+            { home: 17, away: 15 },
           ],
           timer: { elapsedSeconds: 2460, startedAt: null },
         };

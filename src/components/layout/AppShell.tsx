@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   BarChart3,
   Check,
   Download,
@@ -8,11 +9,13 @@ import {
   Home,
   Moon,
   PlayCircle,
+  RefreshCw,
   RotateCcw,
   Settings2,
   Sun,
   Trophy,
   Tv,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { useTournamentStore } from '../../store/useTournamentStore';
@@ -36,6 +39,44 @@ export function AppShell({ tournament, children }: AppShellProps) {
   const undoSnapshot = useTournamentStore((s) => s.undoSnapshot);
   const undoLastAction = useTournamentStore((s) => s.undoLastAction);
   const dismissUndo = useTournamentStore((s) => s.dismissUndo);
+  const storageError = useTournamentStore((s) => s.storageError);
+  const clearStorageError = useTournamentStore((s) => s.clearStorageError);
+
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [updateReady, setUpdateReady] = useState(false);
+
+  useEffect(() => {
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => setIsOffline(false);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    let mounted = true;
+    navigator.serviceWorker.getRegistration?.().then((reg) => {
+      if (!reg || !mounted) return;
+      if (reg.waiting) setUpdateReady(true);
+      reg.addEventListener('updatefound', () => {
+        const installing = reg.installing;
+        installing?.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller && mounted) {
+            setUpdateReady(true);
+          }
+        });
+      });
+    }).catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!undoSnapshot) return;
@@ -131,6 +172,15 @@ export function AppShell({ tournament, children }: AppShellProps) {
 
           {/* Right actions */}
           <div className="flex items-center gap-1.5 shrink-0">
+            {isOffline && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-[11px] font-bold text-warning"
+                title={t('offlineBanner')}
+              >
+                <WifiOff className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">{t('offlineBanner')}</span>
+              </span>
+            )}
             {tournament && (
               <>
                 <button
@@ -217,6 +267,61 @@ export function AppShell({ tournament, children }: AppShellProps) {
           </div>
         </div>
       </header>
+
+      {/* Storage Quota Warning & PWA Update Banners */}
+      {storageError && (
+        <div
+          role="alert"
+          className="no-print border-b border-danger/40 bg-danger/10 px-4 py-2.5 text-xs font-bold text-danger"
+        >
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{t('storageErrorBanner')}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {tournament && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ts = downloadTournamentJson(tournament);
+                    recordExportBackup(tournament.id, ts);
+                  }}
+                  className="rounded-lg bg-danger px-2.5 py-1 text-white hover:opacity-90"
+                >
+                  {t('export')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearStorageError}
+                aria-label={t('closeModal')}
+                className="rounded p-1 hover:bg-danger/20"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {updateReady && (
+        <div className="no-print border-b border-accent/40 bg-accent/10 px-4 py-2 text-xs font-bold text-accent">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw className="h-3.5 w-3.5" />
+              {t('updateReadyBanner')}
+            </span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-accent px-3 py-1 text-accent-fg hover:opacity-90"
+            >
+              {t('reloadNow')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 md:pb-8">

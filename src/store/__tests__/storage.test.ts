@@ -6,6 +6,7 @@ import {
   parseImportedTournamentJson,
 } from '../storage';
 import { computeTournamentAnalysis } from '../../engine';
+import { buildScheduleCsv, buildStandingsCsv } from '../../utils/csvExport';
 
 describe('storage and demo tournament', () => {
   it('creates a valid demo tournament with live matches and round-trips through JSON export/import', () => {
@@ -81,5 +82,22 @@ describe('storage and demo tournament', () => {
     expect(thirdPlace?.winnerTeamId).not.toBeNull();
     expect(analysis.overallRanking[0].rank).toBe(1);
     expect(analysis.overallRanking[2].rank).toBe(3);
+
+    // Ranks 5-8 must be the 4 Quarterfinalists (above the 8 pool-eliminated teams!)
+    for (let i = 4; i <= 7; i++) {
+      expect(analysis.overallRanking[i].sourceLabel).toContain('Quarterfinal');
+    }
+    for (let i = 8; i <= 15; i++) {
+      expect(analysis.overallRanking[i].sourceLabel).toBe('Active / Pool');
+    }
+
+    // CSV exports generate clean rows for Standings & Schedule
+    const standingsCsv = buildStandingsCsv(ex, analysis);
+    expect(standingsCsv).toContain('Overall Ranking');
+    expect(standingsCsv).toContain('Spike Force');
+
+    const scheduleCsv = buildScheduleCsv(ex);
+    expect(scheduleCsv).toContain('Quarterfinal 1');
+    expect(scheduleCsv).toContain('3rd Place');
   });
 });

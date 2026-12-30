@@ -56,6 +56,7 @@ export interface MatchRules {
   bestOfSets: number; // odd integer >= 1
   mode: WinConditionMode;
   targetPoints: number;
+  decidingSetTargetPoints?: number | null; // e.g., 15 for Volleyball 3rd/5th deciding set
   winByTwo: boolean;
   pointCap: number | null;
   durationMinutes: number;

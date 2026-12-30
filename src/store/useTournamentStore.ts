@@ -7,6 +7,7 @@ import {
   evaluateSet,
   normalizeMatchRules,
   recomputeTournament,
+  resetStaleDownstreamMatches,
   selectNextStartableBatch,
   type Field,
   type Match,
@@ -53,6 +54,7 @@ interface TournamentStoreState {
   language: 'en' | 'de';
   lastExportedById: Record<string, string>;
   undoSnapshot: UndoSnapshot | null;
+  storageError: string | null;
 
   // Theme, Language, Backup & Undo
   setTheme: (theme: 'light' | 'dark') => void;
@@ -62,6 +64,7 @@ interface TournamentStoreState {
   recordExportBackup: (tournamentId: string, isoTimestamp?: string) => void;
   undoLastAction: () => void;
   dismissUndo: () => void;
+  clearStorageError: () => void;
 
   // Tournament CRUD
   createTournament: (params: {
@@ -155,6 +158,7 @@ interface TournamentStoreState {
       tiebreak?: TiebreakScore | null;
       status: MatchStatus;
       forfeitWinner?: 'home' | 'away' | null;
+      resetStaleDownstream?: boolean;
     }
   ) => { ok: boolean; error?: string };
 
@@ -196,13 +200,14 @@ function commitTournament(
     ...recomputeTournament(updated),
     updatedAt: new Date().toISOString(),
   };
-  saveTournament(recomputed);
+  const saveRes = saveTournament(recomputed);
   tabSync.publish({ type: 'tournament-updated', tournament: recomputed });
   set((state) => ({
     tournaments: {
       ...state.tournaments,
       [recomputed.id]: recomputed,
     },
+    storageError: saveRes.ok ? null : (saveRes.error ?? 'Storage quota exceeded'),
   }));
   return recomputed;
 }
@@ -213,6 +218,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   language: loadLanguage(),
   lastExportedById: loadLastExports(),
   undoSnapshot: null,
+  storageError: null,
 
   setTheme: (theme) => {
     saveTheme(theme);
@@ -257,6 +263,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   },
 
   dismissUndo: () => set({ undoSnapshot: null }),
+  clearStorageError: () => set({ storageError: null }),
 
   createTournament: (params) => {
     const t = createNewTournament(params);
@@ -884,7 +891,12 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     }
 
     const matches = t.matches.map((m) => (m.id === matchId ? candidate : m));
-    commitTournament(set, { ...t, matches });
+    const recomputed = recomputeTournament({ ...t, matches });
+    const finalTour =
+      patch.resetStaleDownstream !== false
+        ? resetStaleDownstreamMatches(t, recomputed, matchId)
+        : recomputed;
+    commitTournament(set, finalTour);
     return { ok: true };
   },
 

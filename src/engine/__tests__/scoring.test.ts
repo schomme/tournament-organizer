@@ -104,4 +104,50 @@ describe('scoring engine', () => {
     expect(res.awaySets).toBe(2);
     expect(res.awayPoints).toBe(50);
   });
+
+  it('supports Volleyball deciding 3rd set to 15 points (win by 2)', () => {
+    const rules = SPORT_PRESETS.volleyball.knockoutRules; // 25, 25, deciding 15 (win by 2)
+    const base = createEmptyMatch({
+      id: 'vb_tb',
+      phaseId: 'p1',
+      roundIndex: 0,
+      matchIndex: 0,
+      label: 'VB Final',
+      homeSource: { kind: 'team', teamId: 't1' },
+      awaySource: { kind: 'team', teamId: 't2' },
+    });
+
+    // 15-14 in 3rd set is not win by 2 yet
+    const notByTwo = evaluateMatch(
+      {
+        ...base,
+        sets: [
+          { home: 25, away: 20 },
+          { home: 20, away: 25 },
+          { home: 15, away: 14 },
+        ],
+      },
+      'single-out',
+      rules
+    );
+    expect(notByTwo.isComplete).toBe(false);
+
+    // 15-13 in 3rd set IS a valid Volleyball match win!
+    const validDeciding = evaluateMatch(
+      {
+        ...base,
+        sets: [
+          { home: 25, away: 20 },
+          { home: 20, away: 25 },
+          { home: 15, away: 13 },
+        ],
+      },
+      'single-out',
+      rules
+    );
+    expect(validDeciding.isComplete).toBe(true);
+    expect(validDeciding.winnerSide).toBe('home');
+    expect(validDeciding.homeSets).toBe(2);
+    expect(validDeciding.awaySets).toBe(1);
+  });
 });

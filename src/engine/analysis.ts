@@ -129,14 +129,22 @@ export function computeTournamentAnalysis(tournament: Tournament): TournamentAna
     const rankOffset = isConsolation ? 100 : 0;
 
     if (phase.type === 'double-out') {
-      const gf2 = pm.find((m) => m.isBracketReset && m.status !== 'skipped');
+      const gf2 = pm.find((m) => m.isBracketReset);
       const gf1 = pm.find((m) => m.bracketSection === 'grand-final' && !m.isBracketReset);
-      const decidingFinal: Match | undefined =
-        gf2 && (gf2.status === 'finished' || gf2.status === 'forfeit')
-          ? gf2
-          : gf1 && (gf1.status === 'finished' || gf1.status === 'forfeit')
-            ? gf1
-            : undefined;
+      const gf1Done = gf1 && (gf1.status === 'finished' || gf1.status === 'forfeit');
+      const gf2Done = gf2 && (gf2.status === 'finished' || gf2.status === 'forfeit');
+
+      let decidingFinal: Match | undefined;
+      if (gf2) {
+        // Bracket-reset mode: champion is only decided if WB champ wins GF1 OR GF2 finishes
+        if (gf2Done) {
+          decidingFinal = gf2;
+        } else if (gf1Done && gf1.winnerSide === 'home') {
+          decidingFinal = gf1;
+        }
+      } else if (gf1Done) {
+        decidingFinal = gf1;
+      }
 
       if (decidingFinal) {
         assignPlacement(decidingFinal.winnerTeamId, rankOffset + 1, `${phase.name} Champion`);
@@ -161,15 +169,29 @@ export function computeTournamentAnalysis(tournament: Tournament): TournamentAna
         if (lbSemi) {
           assignPlacement(lbSemi.loserTeamId, rankOffset + 4, `${phase.name} 4th Place`);
         }
+
+        // Assign earlier LB elimination tiers (5th-6th, 7th-8th, etc.) when full placement matches are not played
+        let tierRank = 5;
+        for (let r = maxLbRound - 2; r >= 0; r--) {
+          const roundMatches = lbMatches.filter((m) => m.roundIndex === r);
+          for (const m of roundMatches) {
+            if (m.status === 'finished' || m.status === 'forfeit') {
+              assignPlacement(m.loserTeamId, rankOffset + tierRank, `${phase.name} · LB R${r + 1}`);
+            }
+          }
+          tierRank += Math.max(1, roundMatches.length);
+        }
       }
     }
 
-    // Explicit placement matches (including Single-Out Final = 1, 3rd Place = 3, 5th Place = 5, etc.)
+    // Explicit placement matches (Single-Out Final = 1, 3rd Place = 3, 5th Place = 5, etc.;
+    // Double-Out Grand Final is handled explicitly above to respect Bracket Reset)
     const rankedMatches = pm
       .filter(
         (m) =>
           m.placementRank !== undefined &&
           !m.isBracketReset &&
+          m.bracketSection !== 'grand-final' &&
           (m.status === 'finished' || m.status === 'forfeit')
       )
       .sort((a, b) => (a.placementRank ?? 999) - (b.placementRank ?? 999));
@@ -178,6 +200,29 @@ export function computeTournamentAnalysis(tournament: Tournament): TournamentAna
       const r = m.placementRank!;
       assignPlacement(m.winnerTeamId, rankOffset + r, `${phase.name} · ${m.label}`);
       assignPlacement(m.loserTeamId, rankOffset + r + 1, `${phase.name} · ${m.label}`);
+    }
+
+    // Single-Out elimination tiers (e.g., Quarterfinal losers rank 5-8 above pool-eliminated teams!)
+    if (phase.type === 'single-out') {
+      const wbMatches = pm.filter((m) => m.bracketSection === 'winners');
+      if (wbMatches.length > 0) {
+        const maxRound = Math.max(...wbMatches.map((m) => m.roundIndex));
+        for (let r = maxRound; r >= 0; r--) {
+          const roundMatches = wbMatches.filter((m) => m.roundIndex === r);
+          const tierRank = Math.pow(2, maxRound - r) + 1;
+          const tierName =
+            maxRound - r === 1
+              ? 'Semifinal'
+              : maxRound - r === 2
+                ? 'Quarterfinal'
+                : `Round of ${Math.pow(2, maxRound - r + 1)}`;
+          for (const m of roundMatches) {
+            if (m.status === 'finished' || m.status === 'forfeit') {
+              assignPlacement(m.loserTeamId, rankOffset + tierRank, `${phase.name} · ${tierName}`);
+            }
+          }
+        }
+      }
     }
   }
 

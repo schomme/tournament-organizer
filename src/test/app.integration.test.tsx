@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../App';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { useTournamentStore } from '../store/useTournamentStore';
 
 describe('Tournament Organizer UI integration', () => {
@@ -13,6 +14,7 @@ describe('Tournament Organizer UI integration', () => {
       language: 'en',
       lastExportedById: {},
       undoSnapshot: null,
+      storageError: null,
     });
   });
 
@@ -355,5 +357,60 @@ describe('Tournament Organizer UI integration', () => {
     expect(screen.getByText(/Groups 1–2 of 4/i)).toBeInTheDocument();
     expect(screen.getByText(/Tip: Enable Auto-Rotate/i)).toBeInTheDocument();
     view5.unmount();
+  });
+
+  it('supports Courtside Scoreboard, On Court badges, CSV buttons, storage error banner, and ErrorBoundary', () => {
+    const tour = useTournamentStore.getState().createTournament({
+      name: 'Courtside Test',
+      sportPresetId: 'volleyball',
+      fieldCount: 2,
+      teamNames: ['Team A', 'Team B', 'Team C', 'Team D'],
+    });
+    // Start match 0 (teams A/B on court -> their remaining upcoming pool matches get "On Court" badges)
+    useTournamentStore.getState().startMatch(tour.id, tour.matches[0].id, tour.fields[0].id);
+    window.location.hash = `#/t/${tour.id}/live`;
+    const view1 = render(<App />);
+
+    // Schedule CSV button + On Court rest badges present
+    expect(screen.getByRole('button', { name: /schedule csv/i })).toBeInTheDocument();
+    expect(screen.getAllByText('On Court').length).toBeGreaterThan(0);
+
+    // Storage quota error alert banner renders when storageError is set
+    act(() => {
+      useTournamentStore.setState({ storageError: 'QuotaExceededError' });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/browser storage is full/i);
+    act(() => {
+      useTournamentStore.getState().clearStorageError();
+    });
+
+    // Open Courtside Fullscreen Touch Scoreboard and tap huge home score button
+    const courtsideBtns = screen.getAllByRole('button', { name: /courtside/i });
+    fireEvent.click(courtsideBtns[0]);
+    const dialog = screen.getByRole('dialog', { name: /courtside/i });
+    expect(dialog).toBeInTheDocument();
+    const plusOneButtons = within(dialog).getAllByText('+1');
+    fireEvent.click(plusOneButtons[0].closest('button')!);
+    fireEvent.click(within(dialog).getByRole('button', { name: /close modal/i }));
+    view1.unmount();
+
+    // ErrorBoundary catches uncaught crash and offers Rescue Backup button
+    const Boom = () => {
+      throw new Error('Simulated crash');
+    };
+    const origError = console.error;
+    console.error = () => {};
+    try {
+      const view2 = render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>
+      );
+      expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /download rescue backup/i })).toBeInTheDocument();
+      view2.unmount();
+    } finally {
+      console.error = origError;
+    }
   });
 });
