@@ -14,7 +14,9 @@ import {
   Plus,
   Radio,
   RotateCcw,
+  Search,
   Square,
+  X,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Modal } from '../components/common/Modal';
@@ -22,6 +24,7 @@ import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
+import { translateScoringValidationError } from '../i18n/translations';
 import {
   evaluateMatch,
   getDownstreamImpact,
@@ -47,7 +50,7 @@ function LiveMatchCard({
   teamsById: Map<string, { id: string; name: string; color: string; shortTag?: string; players: string[] }>;
   fieldName: string;
 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const incrementSetScore = useTournamentStore((s) => s.incrementSetScore);
   const updateMatchSets = useTournamentStore((s) => s.updateMatchSets);
   const setMatchTiebreak = useTournamentStore((s) => s.setMatchTiebreak);
@@ -68,7 +71,7 @@ function LiveMatchCard({
     setError(null);
     const res = finishMatch(tournamentId, match.id);
     if (!res.ok) {
-      setError(res.error ?? 'Match cannot be finished yet.');
+      setError(translateScoringValidationError(language, res.error));
     }
   };
 
@@ -93,6 +96,7 @@ function LiveMatchCard({
             onClick={() => toggleMatchTimer(tournamentId, match.id)}
             className="rounded-lg border border-border bg-surface p-1 text-fg-muted hover:text-fg"
             title={match.timer.startedAt ? t('pauseTimer') : t('resumeTimer')}
+            aria-label={match.timer.startedAt ? t('pauseTimer') : t('resumeTimer')}
           >
             {match.timer.startedAt ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           </button>
@@ -101,6 +105,7 @@ function LiveMatchCard({
             onClick={() => resetMatchTimer(tournamentId, match.id)}
             className="rounded-lg border border-border bg-surface p-1 text-fg-muted hover:text-fg"
             title={t('resetTimer')}
+            aria-label={t('resetTimer')}
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -370,7 +375,7 @@ function LiveMatchCard({
 export function LiveOperationsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
   const startMatch = useTournamentStore((s) => s.startMatch);
   const startNextBatch = useTournamentStore((s) => s.startNextBatch);
@@ -378,8 +383,12 @@ export function LiveOperationsPage() {
   const moveMatchInQueue = useTournamentStore((s) => s.moveMatchInQueue);
   const setMatchField = useTournamentStore((s) => s.setMatchField);
   const setMatchScheduledTime = useTournamentStore((s) => s.setMatchScheduledTime);
+  const markMatchForfeit = useTournamentStore((s) => s.markMatchForfeit);
   const saveEditedMatch = useTournamentStore((s) => s.saveEditedMatch);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [phaseFilter, setPhaseFilter] = useState<string>('all');
+  const [forfeitQueueMatchId, setForfeitQueueMatchId] = useState<string | null>(null);
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [editSets, setEditSets] = useState<SetScore[]>([]);
   const [editTiebreak, setEditTiebreak] = useState<TiebreakScore | null>(null);
@@ -445,6 +454,27 @@ export function LiveOperationsPage() {
     (m) => m.status === 'finished' || m.status === 'forfeit'
   );
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isFilterActive = normalizedQuery.length > 0 || phaseFilter !== 'all';
+
+  const matchesFilter = (m: Match) => {
+    if (phaseFilter !== 'all' && m.phaseId !== phaseFilter) return false;
+    if (!normalizedQuery) return true;
+    const homeName = m.homeTeamId ? (teamsById.get(m.homeTeamId)?.name ?? '') : '';
+    const awayName = m.awayTeamId ? (teamsById.get(m.awayTeamId)?.name ?? '') : '';
+    const phaseName = phasesById.get(m.phaseId)?.name ?? '';
+    return (
+      homeName.toLowerCase().includes(normalizedQuery) ||
+      awayName.toLowerCase().includes(normalizedQuery) ||
+      m.label.toLowerCase().includes(normalizedQuery) ||
+      phaseName.toLowerCase().includes(normalizedQuery)
+    );
+  };
+
+  const filteredUpcoming = upcomingQueue.filter(matchesFilter);
+  const filteredCompleted = completedMatches.filter(matchesFilter);
+  const forfeitQueueMatch = forfeitQueueMatchId ? matchesById.get(forfeitQueueMatchId) : undefined;
+
   const openEditModal = (m: Match) => {
     setEditingMatchId(m.id);
     setEditSets(m.sets.length > 0 ? m.sets.map((s) => ({ ...s })) : [{ home: 0, away: 0 }]);
@@ -468,7 +498,7 @@ export function LiveOperationsPage() {
       forfeitWinner: editForfeitWinner,
     });
     if (!res.ok) {
-      setEditError(res.error ?? 'Could not save score.');
+      setEditError(translateScoringValidationError(language, res.error));
       return;
     }
     setEditingMatchId(null);
@@ -584,12 +614,78 @@ export function LiveOperationsPage() {
           )}
         </section>
 
+        {/* Search & Phase Filter Bar */}
+        {(upcomingQueue.length > 0 || completedMatches.length > 0) && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('searchMatchesPlaceholder')}
+                aria-label={t('searchMatchesPlaceholder')}
+                className="w-full rounded-xl border border-border bg-surface-elevated py-2 pl-9 pr-8 text-sm text-fg focus:border-accent focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t('clearFilter')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-fg-muted hover:text-fg"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            {tournament.phases.length > 1 && (
+              <select
+                value={phaseFilter}
+                onChange={(e) => setPhaseFilter(e.target.value)}
+                aria-label={t('allPhasesFilter')}
+                className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-semibold text-fg"
+              >
+                <option value="all">{t('allPhasesFilter')}</option>
+                {[...tournament.phases]
+                  .sort((a, b) => a.order - b.order)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            )}
+            {isFilterActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setPhaseFilter('all');
+                }}
+                className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-semibold text-fg-muted hover:text-fg"
+              >
+                {t('clearFilter')}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Upcoming Queue */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-              {t('upNextQueue', { count: upcomingQueue.length })}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
+                {t('upNextQueue', { count: upcomingQueue.length })}
+              </h2>
+              {isFilterActive && (
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                  {t('showingFiltered', {
+                    shown: filteredUpcoming.length,
+                    total: upcomingQueue.length,
+                  })}
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               {canStartMore && batchToStart.length > 0 && (
                 <button
@@ -620,7 +716,7 @@ export function LiveOperationsPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              {upcomingQueue.map((m) => {
+              {filteredUpcoming.map((m) => {
                 const phase = phasesById.get(m.phaseId);
                 const ready = Boolean(m.homeTeamId && m.awayTeamId);
                 const inNextBatch = batchMatchIds.has(m.id);
@@ -646,6 +742,7 @@ export function LiveOperationsPage() {
                           onClick={() => moveMatchInQueue(tournament.id, m.id, 'up')}
                           className="rounded p-0.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
                           title={t('moveEarlier')}
+                          aria-label={t('moveEarlier')}
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -654,6 +751,7 @@ export function LiveOperationsPage() {
                           onClick={() => moveMatchInQueue(tournament.id, m.id, 'down')}
                           className="rounded p-0.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
                           title={t('moveLater')}
+                          aria-label={t('moveLater')}
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -691,6 +789,7 @@ export function LiveOperationsPage() {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <select
                         value={m.fieldId ?? ''}
+                        aria-label={t('ariaAssignField')}
                         onChange={(e) => setMatchField(tournament.id, m.id, e.target.value || null)}
                         className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5 text-xs text-fg"
                       >
@@ -698,6 +797,7 @@ export function LiveOperationsPage() {
                         {tournament.fields.map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
+                            {busyFieldIds.has(f.id) ? ` ${t('fieldBusySuffix')}` : ''}
                           </option>
                         ))}
                       </select>
@@ -705,6 +805,7 @@ export function LiveOperationsPage() {
                       {tournament.scheduleConfig.useTimeSlots && (
                         <input
                           type="time"
+                          aria-label={t('ariaOverrideTime')}
                           value={m.computedScheduledTime?.slice(11, 16) ?? ''}
                           onChange={(e) => {
                             const datePrefix =
@@ -718,6 +819,18 @@ export function LiveOperationsPage() {
                           }}
                           className="rounded-lg border border-border bg-surface-elevated px-2 py-1 text-xs tabular-nums text-fg"
                         />
+                      )}
+
+                      {ready && (
+                        <button
+                          type="button"
+                          onClick={() => setForfeitQueueMatchId(m.id)}
+                          className="rounded-lg border border-border bg-surface-elevated p-1.5 text-fg-muted hover:border-warning hover:text-warning"
+                          title={t('forfeitFromQueueTitle')}
+                          aria-label={t('forfeitFromQueueTitle')}
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                        </button>
                       )}
 
                       <button
@@ -747,11 +860,21 @@ export function LiveOperationsPage() {
         {/* Completed Matches */}
         {completedMatches.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-              {t('completedMatches', { count: completedMatches.length })}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
+                {t('completedMatches', { count: completedMatches.length })}
+              </h2>
+              {isFilterActive && (
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                  {t('showingFiltered', {
+                    shown: filteredCompleted.length,
+                    total: completedMatches.length,
+                  })}
+                </span>
+              )}
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {completedMatches.map((m) => {
+              {filteredCompleted.map((m) => {
                 const phase = phasesById.get(m.phaseId);
                 const evalRes = phase ? evaluateMatch(m, phase.type, phase.rules) : null;
                 const multiSet = (phase?.rules.bestOfSets ?? 1) > 1;
@@ -799,6 +922,7 @@ export function LiveOperationsPage() {
                       onClick={() => openEditModal(m)}
                       className="rounded-lg border border-border bg-surface-elevated p-2 text-fg-muted hover:border-accent hover:text-fg"
                       title={t('editMatchScore')}
+                      aria-label={t('editMatchScore')}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
@@ -1013,6 +1137,67 @@ export function LiveOperationsPage() {
                 className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg"
               >
                 {t('saveChanges')}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Direct Forfeit from Queue Modal */}
+      <Modal
+        open={Boolean(forfeitQueueMatch)}
+        title={t('forfeitFromQueueTitle')}
+        onClose={() => setForfeitQueueMatchId(null)}
+      >
+        {forfeitQueueMatch && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-3 py-2 text-sm">
+              <TeamBadge
+                source={forfeitQueueMatch.homeSource}
+                resolvedTeamId={forfeitQueueMatch.homeTeamId}
+                teamsById={teamsById}
+              />
+              <span className="font-bold text-fg-muted">{t('vs')}</span>
+              <TeamBadge
+                source={forfeitQueueMatch.awaySource}
+                resolvedTeamId={forfeitQueueMatch.awayTeamId}
+                teamsById={teamsById}
+              />
+            </div>
+            <p className="text-xs font-semibold text-fg-muted">{t('awardForfeitTo')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  markMatchForfeit(tournament.id, forfeitQueueMatch.id, 'home');
+                  setForfeitQueueMatchId(null);
+                }}
+                className="rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-sm font-bold text-fg hover:border-accent"
+              >
+                {forfeitQueueMatch.homeTeamId
+                  ? teamsById.get(forfeitQueueMatch.homeTeamId)?.name
+                  : t('homeWins')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  markMatchForfeit(tournament.id, forfeitQueueMatch.id, 'away');
+                  setForfeitQueueMatchId(null);
+                }}
+                className="rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-sm font-bold text-fg hover:border-accent"
+              >
+                {forfeitQueueMatch.awayTeamId
+                  ? teamsById.get(forfeitQueueMatch.awayTeamId)?.name
+                  : t('awayWins')}
+              </button>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setForfeitQueueMatchId(null)}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-fg-muted"
+              >
+                {t('cancel')}
               </button>
             </div>
           </div>

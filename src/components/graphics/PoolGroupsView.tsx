@@ -65,6 +65,7 @@ function ManualTieBreakResolver({
                   type="button"
                   onClick={() => move(idx, -1)}
                   disabled={idx === 0}
+                  aria-label={t('ariaMoveUp')}
                   className="rounded p-1 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
@@ -73,6 +74,7 @@ function ManualTieBreakResolver({
                   type="button"
                   onClick={() => move(idx, 1)}
                   disabled={idx === draftOrder.length - 1}
+                  aria-label={t('ariaMoveDown')}
                   className="rounded p-1 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />

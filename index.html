@@ -9,11 +9,15 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('to_v1_theme');
           var isProjector = window.location.hash.startsWith('#/projector/');
+          var saved = localStorage.getItem(isProjector ? 'to_v1_projector_theme' : 'to_v1_theme');
           var theme = saved || (isProjector ? 'dark' : 'light');
           if (theme === 'dark') {
             document.documentElement.classList.add('dark');
+          }
+          var savedLang = localStorage.getItem('to_v1_language');
+          if (savedLang === 'de' || savedLang === 'en') {
+            document.documentElement.lang = savedLang;
           }
         } catch (e) {}
       })();

@@ -52,6 +52,11 @@ export const TRANSLATIONS = {
     duplicateTitle: 'Duplicate tournament',
     deleteTitle: 'Delete tournament',
     deleteConfirm: 'Delete "{name}" permanently?',
+    deleteModalTitle: 'Delete Tournament',
+    deleteModalBody:
+      'Are you sure you want to permanently delete "{name}"? All local matches and standings for this tournament will be removed from this browser.',
+    exportBackupFirst: 'Export JSON Backup First',
+    deletePermanently: 'Delete Permanently',
     createModalTitle: 'Create New Tournament',
     tournamentName: 'Tournament Name',
     tournamentNamePlaceholder: 'e.g., City Summer Cup 2026',
@@ -166,13 +171,44 @@ export const TRANSLATIONS = {
     seedingIntro:
       'Click any two slots within a phase to manually swap them, use Random Draw, or switch back to automatic Cross-Seeding / Seeded order.',
     seedingModeLabel: 'Mode:',
+    'seedingMode_cross-seed': 'Cross-Seeding',
+    seedingMode_seeded: 'Seeded Order',
+    seedingMode_random: 'Random Draw',
+    seedingMode_manual: 'Manual',
     randomDraw: 'Random Draw',
     resetToCrossSeeding: 'Reset to Cross-Seeding',
     resetToSeeded: 'Reset to Seeded Order',
     seedLabel: 'Seed #{num}:',
+    ariaTeamColor: 'Team color',
+    ariaRemoveTeam: 'Remove team',
+    ariaRemoveField: 'Remove field',
+    ariaMovePhaseUp: 'Move phase earlier',
+    ariaMovePhaseDown: 'Move phase later',
+    ariaDeletePhase: 'Delete phase',
+    ariaMoveUp: 'Move up',
+    ariaMoveDown: 'Move down',
+    ariaDisableCriterion: 'Disable criterion',
+    ariaZoomIn: 'Zoom in',
+    ariaZoomOut: 'Zoom out',
+    ariaAssignField: 'Assign field',
+    ariaOverrideTime: 'Override scheduled time',
 
     // Live Operations Page
     liveOpsTitle: 'Live Operations',
+    searchMatchesPlaceholder: 'Filter by team or match...',
+    allPhasesFilter: 'All Phases',
+    clearFilter: 'Clear',
+    showingFiltered: 'Showing {shown} of {total}',
+    fieldBusySuffix: '(Busy)',
+    forfeitFromQueueTitle: 'Record Forfeit / Walkover',
+    errMatchTied: 'Match is tied. Enter an overtime/tiebreak score to decide the winner.',
+    errSetsTied: 'Sets are tied. Enter an overtime/tiebreak score to decide the winner.',
+    errMustWinSets: 'A team must win {sets} sets ({rule}) to finish the match.',
+    errMustWinOneSet: 'A team must win 1 set ({rule}) to finish the match.',
+    errRuleTimed: 'timed',
+    errRuleFirstTo: 'first to {points}',
+    errRuleWinByTwo: ', win by 2',
+    errMatchNotComplete: 'Match score is not complete yet.',
     liveOpsSummary:
       'Running {running} of {limit} max parallel matches across {fields} fields.',
     runningPill: '{count} Running',
@@ -358,6 +394,11 @@ export const TRANSLATIONS = {
     duplicateTitle: 'Turnier duplizieren',
     deleteTitle: 'Turnier löschen',
     deleteConfirm: '„{name}“ dauerhaft löschen?',
+    deleteModalTitle: 'Turnier löschen',
+    deleteModalBody:
+      'Möchtest du „{name}“ wirklich dauerhaft löschen? Alle lokalen Spiele und Tabellen dieses Turniers werden aus diesem Browser entfernt.',
+    exportBackupFirst: 'Zuerst JSON-Backup exportieren',
+    deletePermanently: 'Endgültig löschen',
     createModalTitle: 'Neues Turnier erstellen',
     tournamentName: 'Turniername',
     tournamentNamePlaceholder: 'z. B. Stadtpokal Sommer 2026',
@@ -472,13 +513,44 @@ export const TRANSLATIONS = {
     seedingIntro:
       'Klicke zwei Plätze in einer Phase an, um sie manuell zu tauschen, nutze die Zufallsauslosung oder setze auf automatisches Überkreuz-Setzen zurück.',
     seedingModeLabel: 'Modus:',
+    'seedingMode_cross-seed': 'Überkreuz-Setzen',
+    seedingMode_seeded: 'Standard-Setzliste',
+    seedingMode_random: 'Zufallsauslosung',
+    seedingMode_manual: 'Manuell',
     randomDraw: 'Zufallsauslosung',
     resetToCrossSeeding: 'Überkreuz-Setzen wiederherstellen',
     resetToSeeded: 'Standard-Setzliste wiederherstellen',
     seedLabel: 'Setzplatz #{num}:',
+    ariaTeamColor: 'Teamfarbe',
+    ariaRemoveTeam: 'Team entfernen',
+    ariaRemoveField: 'Feld entfernen',
+    ariaMovePhaseUp: 'Phase nach oben verschieben',
+    ariaMovePhaseDown: 'Phase nach unten verschieben',
+    ariaDeletePhase: 'Phase löschen',
+    ariaMoveUp: 'Nach oben',
+    ariaMoveDown: 'Nach unten',
+    ariaDisableCriterion: 'Kriterium deaktivieren',
+    ariaZoomIn: 'Vergrößern',
+    ariaZoomOut: 'Verkleinern',
+    ariaAssignField: 'Spielfeld zuweisen',
+    ariaOverrideTime: 'Spielzeit überschreiben',
 
     // Live Operations Page
     liveOpsTitle: 'Spielbetrieb',
+    searchMatchesPlaceholder: 'Nach Team oder Spiel filtern...',
+    allPhasesFilter: 'Alle Phasen',
+    clearFilter: 'Zurücksetzen',
+    showingFiltered: '{shown} von {total} angezeigt',
+    fieldBusySuffix: '(Belegt)',
+    forfeitFromQueueTitle: 'Aufgabe / Wertung eintragen',
+    errMatchTied: 'Unentschieden. Gib ein Verlängerungs-/Tiebreak-Ergebnis ein, um den Sieger zu bestimmen.',
+    errSetsTied: 'Sätze stehen unentschieden. Gib ein Verlängerungs-/Tiebreak-Ergebnis ein.',
+    errMustWinSets: 'Ein Team muss {sets} Sätze gewinnen ({rule}), um das Spiel zu beenden.',
+    errMustWinOneSet: 'Ein Team muss 1 Satz gewinnen ({rule}), um das Spiel zu beenden.',
+    errRuleTimed: 'nach Zeit',
+    errRuleFirstTo: 'zuerst {points} Punkte',
+    errRuleWinByTwo: ', 2 Punkte Vorsprung',
+    errMatchNotComplete: 'Das Spielergebnis ist noch nicht vollständig.',
     liveOpsSummary:
       '{running} von max. {limit} parallelen Spielen aktiv auf {fields} Feldern.',
     runningPill: '{count} Aktiv',
@@ -659,6 +731,65 @@ export function translateStatLabel(lang: Language, label: string): string {
   };
   const key = map[label];
   return key ? translate(lang, key) : label;
+}
+
+export function translateStatValue(lang: Language, value: string): string {
+  if (lang !== 'de') return value;
+  return value.replace(/\bpts\b/g, 'Pkt.').replace(/\s*\/\s*match\b/g, ' / Spiel');
+}
+
+export function translateStatDetail(lang: Language, detail: string): string {
+  if (lang !== 'de') return detail;
+  return detail
+    .replace(/\bavg \/ match\b/g, 'Ø / Spiel')
+    .replace(/^(\d+)\s+conceded in\s+(\d+)\s+matches$/i, '$1 Gegenpunkte in $2 Spielen')
+    .replace(/^(\d+)W\s*–\s*(\d+)T\s*–\s*(\d+)L$/, '$1S – $2U – $3N')
+    .replace(/^(\d+)\s+for\s*\/\s*(\d+)\s+against$/i, '$1 dafür / $2 dagegen');
+}
+
+export function translateRankingSourceLabel(lang: Language, label: string): string {
+  if (lang !== 'de') return label;
+  if (label === 'Active / Pool') return 'Aktiv / Gruppenphase';
+  return label
+    .replace(/\bChampion\b/g, 'Turniersieger')
+    .replace(/\bRunner-Up\b/g, '2. Platz')
+    .replace(/\b3rd Place\b/g, 'Spiel um Platz 3')
+    .replace(/\b4th Place\b/g, '4. Platz')
+    .replace(/\bFinal\b/g, 'Finale')
+    .replace(/\bSemifinal\b/g, 'Halbfinale')
+    .replace(/\bQuarterfinal\b/g, 'Viertelfinale');
+}
+
+export function translateScoringValidationError(lang: Language, rawError: string | null | undefined): string {
+  if (!rawError) return translate(lang, 'errMatchNotComplete');
+  if (lang === 'en') return rawError;
+
+  if (rawError.startsWith('Match is tied.')) {
+    return translate(lang, 'errMatchTied');
+  }
+  if (rawError.startsWith('Sets are tied.')) {
+    return translate(lang, 'errSetsTied');
+  }
+  const setsMatch = rawError.match(/^A team must win (\d+) sets? \((.+)\)\.$/);
+  if (setsMatch) {
+    const setsCount = Number(setsMatch[1]);
+    const rawRule = setsMatch[2];
+    let ruleDe = rawRule;
+    if (rawRule === 'timed') {
+      ruleDe = translate(lang, 'errRuleTimed');
+    } else {
+      const ptsMatch = rawRule.match(/^first to (\d+)(, win by 2)?$/);
+      if (ptsMatch) {
+        ruleDe =
+          translate(lang, 'errRuleFirstTo', { points: ptsMatch[1] }) +
+          (ptsMatch[2] ? translate(lang, 'errRuleWinByTwo') : '');
+      }
+    }
+    return setsCount === 1
+      ? translate(lang, 'errMustWinOneSet', { rule: ruleDe })
+      : translate(lang, 'errMustWinSets', { sets: setsCount, rule: ruleDe });
+  }
+  return rawError;
 }
 
 export function formatSlotLabelLocalized(

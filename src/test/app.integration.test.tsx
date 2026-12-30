@@ -137,4 +137,48 @@ describe('Tournament Organizer UI integration', () => {
     expect(screen.getByText('Winners Bracket')).toBeInTheDocument();
     expect(screen.getByText('1st Group A')).toBeInTheDocument();
   });
+
+  it('supports Quick Wins: Escape modal + Delete modal, Live Ops search/busy/forfeit, and Projector clock + independent theme', () => {
+    const demo = useTournamentStore.getState().loadDemoTournament();
+    render(<App />);
+
+    // 1. Delete modal on Hub closes with Escape key
+    fireEvent.click(screen.getByRole('button', { name: /delete tournament/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /export json backup first/i })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // 2. Navigate to Live Ops: check search filter, (Busy) field label, and direct queue forfeit
+    fireEvent.click(screen.getByRole('button', { name: /^open$/i }));
+    const searchInput = screen.getByPlaceholderText(/filter by team or match/i);
+    fireEvent.change(searchInput, { target: { value: 'Sky Hawks' } });
+    expect(screen.getAllByText(/showing/i).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole('button', { name: /^clear$/i })[0]);
+
+    // Field 1 & Field 2 are busy on the demo tournament
+    const fieldSelect = screen.getAllByRole('combobox', { name: /assign field/i })[0];
+    expect(fieldSelect.textContent).toContain('(Busy)');
+
+    // Direct forfeit from queue modal
+    const forfeitBtns = screen.getAllByRole('button', { name: /record forfeit/i });
+    const completedBefore = useTournamentStore
+      .getState()
+      .tournaments[demo.id].matches.filter((m) => m.status === 'forfeit').length;
+    fireEvent.click(forfeitBtns[0]);
+    const dialog = screen.getByRole('dialog');
+    const winnerBtn = within(dialog).getAllByRole('button')[1];
+    fireEvent.click(winnerBtn);
+    const completedAfter = useTournamentStore
+      .getState()
+      .tournaments[demo.id].matches.filter((m) => m.status === 'forfeit').length;
+    expect(completedAfter).toBe(completedBefore + 1);
+
+    // 3. Projector wall clock & independent theme key
+    window.location.hash = `#/projector/${demo.id}`;
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId('projector-wall-clock')).toBeInTheDocument();
+    expect(localStorage.getItem('to_v1_projector_theme')).toBe('dark');
+    unmount();
+  });
 });

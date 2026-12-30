@@ -323,6 +323,7 @@ export function BracketView({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.1).toFixed(2)))}
+              aria-label={t('ariaZoomOut')}
               className="rounded-lg border border-border bg-surface p-1.5 text-fg-muted hover:text-fg"
             >
               <ZoomOut className="h-3.5 w-3.5" />
@@ -333,6 +334,7 @@ export function BracketView({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.25, +(z + 0.1).toFixed(2)))}
+              aria-label={t('ariaZoomIn')}
               className="rounded-lg border border-border bg-surface p-1.5 text-fg-muted hover:text-fg"
             >
               <ZoomIn className="h-3.5 w-3.5" />

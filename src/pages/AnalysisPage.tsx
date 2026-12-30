@@ -5,7 +5,12 @@ import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
-import { translateStatLabel } from '../i18n/translations';
+import {
+  translateRankingSourceLabel,
+  translateStatDetail,
+  translateStatLabel,
+  translateStatValue,
+} from '../i18n/translations';
 import { computeTournamentAnalysis } from '../engine';
 
 export function AnalysisPage() {
@@ -114,9 +119,11 @@ export function AnalysisPage() {
                     </span>
                   </div>
                   <div className="mt-1 font-mono text-xl font-black tabular-nums text-accent">
-                    {stat.value}
+                    {translateStatValue(language, stat.value)}
                   </div>
-                  <div className="mt-0.5 text-xs text-fg-muted">{stat.detail}</div>
+                  <div className="mt-0.5 text-xs text-fg-muted">
+                    {translateStatDetail(language, stat.detail)}
+                  </div>
                 </div>
               );
             })}
@@ -166,7 +173,9 @@ export function AnalysisPage() {
                           <span className="font-bold text-fg">{team?.name ?? row.teamId}</span>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs text-fg-muted">{row.sourceLabel}</td>
+                      <td className="px-3 py-3 text-xs text-fg-muted">
+                        {translateRankingSourceLabel(language, row.sourceLabel)}
+                      </td>
                       <td className="px-2 py-3 text-center text-fg-muted">{row.played}</td>
                       <td className="px-2 py-3 text-center font-semibold text-fg">
                         {row.wins}-{row.ties}-{row.losses}

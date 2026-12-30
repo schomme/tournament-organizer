@@ -856,8 +856,11 @@ if (typeof window !== 'undefined') {
     } else if (msg.type === 'tournament-deleted') {
       store.applySyncedDeletion(msg.tournamentId);
     } else if (msg.type === 'theme-updated') {
-      saveTheme(msg.theme);
-      useTournamentStore.setState({ theme: msg.theme });
+      // Keep Projector tab's theme independent of the Organizer tab's Light/Dark toggle
+      if (!window.location.hash.startsWith('#/projector/')) {
+        saveTheme(msg.theme);
+        useTournamentStore.setState({ theme: msg.theme });
+      }
     } else if (msg.type === 'language-updated') {
       saveLanguage(msg.language);
       useTournamentStore.setState({ language: msg.language });

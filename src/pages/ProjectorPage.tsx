@@ -14,6 +14,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { loadProjectorTheme, saveProjectorTheme } from '../store/storage';
 import { useTranslation } from '../i18n/useTranslation';
 import { computeTournamentAnalysis, evaluateMatch, type Match } from '../engine';
 import { TeamBadge } from '../components/common/TeamBadge';
@@ -27,8 +28,32 @@ export function ProjectorPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language, setLanguage } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
-  const theme = useTournamentStore((s) => s.theme);
-  const toggleTheme = useTournamentStore((s) => s.toggleTheme);
+  const [projectorTheme, setProjectorTheme] = useState<'light' | 'dark'>(() =>
+    loadProjectorTheme()
+  );
+  const [wallTime, setWallTime] = useState(() => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  });
+
+  useEffect(() => {
+    saveProjectorTheme(projectorTheme);
+  }, [projectorTheme]);
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setWallTime(
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      );
+    };
+    updateClock();
+    const timer = window.setInterval(updateClock, 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const toggleProjectorTheme = () =>
+    setProjectorTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const [layout, setLayout] = useState<ProjectorLayout>('split');
   const [autoRotate, setAutoRotate] = useState(false);
@@ -321,6 +346,15 @@ export function ProjectorPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Live Wall Clock */}
+            <div
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 font-mono text-sm font-black tabular-nums text-fg"
+              data-testid="projector-wall-clock"
+            >
+              <Clock className="h-4 w-4 text-accent" />
+              {wallTime}
+            </div>
+
             <div className="flex items-center rounded-xl border border-border bg-surface-elevated p-1">
               {(
                 [
@@ -395,11 +429,12 @@ export function ProjectorPage() {
 
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={toggleProjectorTheme}
               className="rounded-xl border border-border bg-surface-elevated p-2 text-fg-muted hover:text-fg"
               title={t('toggleTheme')}
+              aria-label={t('toggleTheme')}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {projectorTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <button
               type="button"

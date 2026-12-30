@@ -10,7 +10,29 @@ import {
 const INDEX_KEY = 'to_v1_index';
 const TOURNAMENT_PREFIX = 'to_v1_tournament_';
 const THEME_KEY = 'to_v1_theme';
+const PROJECTOR_THEME_KEY = 'to_v1_projector_theme';
 const LANGUAGE_KEY = 'to_v1_language';
+
+export function loadProjectorTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(PROJECTOR_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
+}
+
+export function saveProjectorTheme(theme: 'light' | 'dark'): void {
+  try {
+    localStorage.setItem(PROJECTOR_THEME_KEY, theme);
+  } catch {
+    // ignore
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }
+}
 
 export function loadLanguage(): 'en' | 'de' {
   try {

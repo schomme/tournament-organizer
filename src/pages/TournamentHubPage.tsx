@@ -48,7 +48,9 @@ export function TournamentHubPage() {
     'Team Alpha\nTeam Bravo\nTeam Charlie\nTeam Delta\nTeam Echo\nTeam Foxtrot\nTeam Golf\nTeam Hotel'
   );
   const [importError, setImportError] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingDeleteTournament = pendingDeleteId ? tournamentsMap[pendingDeleteId] : undefined;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,6 +274,7 @@ export function TournamentHubPage() {
                         onClick={() => downloadTournamentJson(tour)}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
                         title={t('exportJsonTitle')}
+                        aria-label={t('exportJsonTitle')}
                       >
                         <Download className="h-4 w-4" />
                       </button>
@@ -280,18 +283,16 @@ export function TournamentHubPage() {
                         onClick={() => duplicateTournament(tour.id)}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
                         title={t('duplicateTitle')}
+                        aria-label={t('duplicateTitle')}
                       >
                         <Copy className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (window.confirm(t('deleteConfirm', { name: tour.name }))) {
-                            deleteTournament(tour.id);
-                          }
-                        }}
+                        onClick={() => setPendingDeleteId(tour.id)}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger"
                         title={t('deleteTitle')}
+                        aria-label={t('deleteTitle')}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -394,6 +395,50 @@ export function TournamentHubPage() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Tournament Confirmation Modal */}
+      <Modal
+        open={Boolean(pendingDeleteTournament)}
+        title={t('deleteModalTitle')}
+        onClose={() => setPendingDeleteId(null)}
+      >
+        {pendingDeleteTournament && (
+          <div className="space-y-5">
+            <p className="text-sm text-fg">
+              {t('deleteModalBody', { name: pendingDeleteTournament.name })}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={() => downloadTournamentJson(pendingDeleteTournament)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-fg hover:border-accent"
+              >
+                <Download className="h-4 w-4 text-accent" />
+                {t('exportBackupFirst')}
+              </button>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteId(null)}
+                  className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-fg-muted hover:text-fg"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteTournament(pendingDeleteTournament.id);
+                    setPendingDeleteId(null);
+                  }}
+                  className="rounded-xl bg-danger px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                >
+                  {t('deletePermanently')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </AppShell>
   );

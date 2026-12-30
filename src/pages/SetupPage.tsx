@@ -312,6 +312,7 @@ export function SetupPage() {
                       <span className="w-6 text-xs font-bold text-fg-muted">#{idx + 1}</span>
                       <input
                         type="color"
+                        aria-label={t('ariaTeamColor')}
                         value={team.color}
                         onChange={(e) =>
                           updateTeam(tournament.id, team.id, { color: e.target.value })
@@ -358,6 +359,7 @@ export function SetupPage() {
                       <button
                         type="button"
                         onClick={() => removeTeam(tournament.id, team.id)}
+                        aria-label={t('ariaRemoveTeam')}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -451,6 +453,7 @@ export function SetupPage() {
                     type="button"
                     disabled={tournament.fields.length <= 1}
                     onClick={() => removeField(tournament.id, field.id)}
+                    aria-label={t('ariaRemoveField')}
                     className="rounded-lg p-2 text-fg-muted hover:bg-danger/10 hover:text-danger disabled:opacity-30"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -576,6 +579,7 @@ export function SetupPage() {
                         [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
                         setTieBreakers(tournament.id, next);
                       }}
+                      aria-label={t('ariaMoveUp')}
                       className="rounded p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-30"
                     >
                       <ArrowUp className="h-4 w-4" />
@@ -588,6 +592,7 @@ export function SetupPage() {
                         [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
                         setTieBreakers(tournament.id, next);
                       }}
+                      aria-label={t('ariaMoveDown')}
                       className="rounded p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-30"
                     >
                       <ArrowDown className="h-4 w-4" />
@@ -601,6 +606,7 @@ export function SetupPage() {
                           tournament.tieBreakers.filter((c) => c !== crit)
                         )
                       }
+                      aria-label={t('ariaDisableCriterion')}
                       className="rounded p-1 text-fg-muted hover:text-danger disabled:opacity-30"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -647,7 +653,9 @@ export function SetupPage() {
                     <h3 className="text-base font-bold text-fg">{phase.name}</h3>
                     <span className="text-xs text-fg-muted">
                       {t('seedingModeLabel')}{' '}
-                      <strong className="uppercase">{phase.seedingMode}</strong>
+                      <strong className="uppercase">
+                        {t(`seedingMode_${phase.seedingMode}` as TranslationKey)}
+                      </strong>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -823,6 +831,7 @@ function PhaseConfigCard({
             type="button"
             disabled={index === 0}
             onClick={onMoveUp}
+            aria-label={t('ariaMovePhaseUp')}
             className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
           >
             <ArrowUp className="h-4 w-4" />
@@ -831,6 +840,7 @@ function PhaseConfigCard({
             type="button"
             disabled={index === allPhases.length - 1}
             onClick={onMoveDown}
+            aria-label={t('ariaMovePhaseDown')}
             className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
           >
             <ArrowDown className="h-4 w-4" />
@@ -839,6 +849,7 @@ function PhaseConfigCard({
             type="button"
             disabled={allPhases.length <= 1}
             onClick={onRemove}
+            aria-label={t('ariaDeletePhase')}
             className="rounded-lg p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger disabled:opacity-30"
           >
             <Trash2 className="h-4 w-4" />
