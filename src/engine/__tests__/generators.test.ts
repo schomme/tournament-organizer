@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generatePoolPhase } from '../generators/poolGenerator';
 import { generateSingleOutPhase } from '../generators/singleOutGenerator';
 import { generateDoubleOutPhase } from '../generators/doubleOutGenerator';
+import { crossSeedPoolSlotsForBracket } from '../generators/tournamentBuilder';
 import { SPORT_PRESETS } from '../presets';
 import type { Phase, SlotSource } from '../types';
 
@@ -104,5 +105,68 @@ describe('phase generators', () => {
     expect(lb.length).toBe(6); // 2 + 2 + 1 + 1
     expect(gf.length).toBe(2); // GF1 + GF2 Reset
     expect(gf[1].isBracketReset).toBe(true);
+  });
+
+  it('cross-seeds pool winners against 2nd-place teams of OTHER groups and splits halves (2, 3, and 4 groups)', () => {
+    const mkPoolRank = (g: string, rank: number): SlotSource => ({
+      kind: 'pool-rank',
+      phaseId: 'p_pool',
+      groupId: g,
+      rank,
+      groupName: `Group ${g}`,
+    });
+
+    const koPhase: Phase = {
+      id: 'p_ko',
+      name: 'Knockout',
+      type: 'single-out',
+      order: 1,
+      sourcePhaseId: 'p_pool',
+      sourceRole: 'advancing',
+      seedingMode: 'cross-seed',
+      rules: SPORT_PRESETS.soccer.knockoutRules,
+      knockoutConfig: { placementMode: 'none', doubleOutFinalMode: 'single-match' },
+      groups: [],
+      bracketSlots: [],
+      manualTieBreakOrder: {},
+    };
+
+    for (const groupNames of [
+      ['A', 'B'],
+      ['A', 'B', 'C'],
+      ['A', 'B', 'C', 'D'],
+    ]) {
+      const tiers = [
+        groupNames.map((g) => mkPoolRank(g, 1)),
+        groupNames.map((g) => mkPoolRank(g, 2)),
+      ];
+      const seeded = crossSeedPoolSlotsForBracket(tiers);
+      const { matches } = generateSingleOutPhase(koPhase, seeded);
+      const r0 = matches.filter((m) => m.bracketSection === 'winners' && m.roundIndex === 0);
+
+      // 1. No Round 1 match may pair two teams from the same group
+      for (const m of r0) {
+        if (m.homeSource.kind === 'pool-rank' && m.awaySource.kind === 'pool-rank') {
+          expect(m.homeSource.groupId).not.toBe(m.awaySource.groupId);
+        }
+      }
+
+      // 2. Each group's 1st and 2nd must be on opposite halves of the bracket
+      const halfCount = r0.length / 2;
+      const topHalfGroups = new Map<string, number>();
+      const botHalfGroups = new Map<string, number>();
+      r0.forEach((m, idx) => {
+        const target = idx < halfCount ? topHalfGroups : botHalfGroups;
+        for (const s of [m.homeSource, m.awaySource]) {
+          if (s.kind === 'pool-rank') {
+            target.set(s.groupId, (target.get(s.groupId) ?? 0) + 1);
+          }
+        }
+      });
+      for (const g of groupNames) {
+        expect(topHalfGroups.get(g)).toBe(1);
+        expect(botHalfGroups.get(g)).toBe(1);
+      }
+    }
   });
 });

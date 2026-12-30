@@ -1,7 +1,11 @@
 import type { Match, Phase, SlotSource, Tournament } from '../types';
 import { normalizeMatchRules } from '../scoring';
 import { generatePoolPhase } from './poolGenerator';
-import { generateSingleOutPhase } from './singleOutGenerator';
+import {
+  generateSingleOutPhase,
+  nextPowerOfTwo,
+  standardSeedOrder,
+} from './singleOutGenerator';
 import { generateDoubleOutPhase } from './doubleOutGenerator';
 
 function shuffleArray<T>(items: T[]): T[] {
@@ -13,26 +17,175 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
+function slotGroupId(slot: SlotSource | null | undefined): string | null {
+  return slot && slot.kind === 'pool-rank' ? slot.groupId : null;
+}
+
 /**
- * Produces standard cross-seeded slots from a pool phase so teams from the same
- * group do not meet in Round 1 of the subsequent knockout bracket.
- * Example (2 groups, top 2 each): [1A, 1B, 2B, 2A] -> paired by standardSeedOrder [1,4,2,3] => (1A vs 2B) and (1B vs 2A).
+ * Arranges tier-ordered pool slots into standard bracket seed positions (1..N)
+ * so that when paired via standardSeedOrder(nextPowerOfTwo(N)):
+ * 1. Top ranks always keep the highest seeds (receiving Round 1 byes first).
+ * 2. Teams from the same pool group never meet in Round 1 (whenever mathematically possible).
+ * 3. Teams from the same pool group are placed on opposite halves of the bracket
+ *    so 1st and 2nd from the same group cannot rematch until the Final.
  */
-function buildPoolAdvancingSlots(sourcePhase: Phase): SlotSource[] {
+export function crossSeedPoolSlotsForBracket(tiers: SlotSource[][]): SlotSource[] {
+  const flat = tiers.flat();
+  const n = flat.length;
+  if (n < 2) return flat;
+
+  const bracketSize = nextPowerOfTwo(n);
+  const seedOrder = standardSeedOrder(bracketSize);
+
+  const seedPos = new Array<number>(bracketSize);
+  for (let pos = 0; pos < bracketSize; pos++) {
+    seedPos[seedOrder[pos] - 1] = pos;
+  }
+
+  const halfOf = (seedIdx: number) => (seedPos[seedIdx] < bracketSize / 2 ? 0 : 1);
+  const quarterOf = (seedIdx: number) => Math.floor((seedPos[seedIdx] * 4) / bracketSize);
+  const oppSeedOf = (seedIdx: number) => bracketSize - 1 - seedIdx;
+
+  const placed: (SlotSource | null)[] = new Array(n).fill(null);
+
+  const placementCost = (slot: SlotSource, seedIdx: number): number => {
+    const gId = slotGroupId(slot);
+    if (!gId) return 0;
+
+    let cost = 0;
+    const oppIdx = oppSeedOf(seedIdx);
+    if (oppIdx < n && slotGroupId(placed[oppIdx]) === gId) {
+      cost += 10000; // Hard penalty: same-group Round 1 matchup
+    }
+
+    const myHalf = halfOf(seedIdx);
+    const myQuarter = quarterOf(seedIdx);
+    for (let j = 0; j < n; j++) {
+      if (j === seedIdx || !placed[j]) continue;
+      if (slotGroupId(placed[j]) !== gId) continue;
+      if (halfOf(j) === myHalf) cost += 100; // Avoid same-half rematch before Final
+      if (bracketSize >= 4 && quarterOf(j) === myQuarter) cost += 10;
+    }
+    return cost;
+  };
+
+  let offset = 0;
+  for (let tIdx = 0; tIdx < tiers.length; tIdx++) {
+    const tier = tiers[tIdx];
+    const len = tier.length;
+    if (len === 0) continue;
+
+    // Tier 0 (e.g., all 1st-place winners) or non-group tiers (e.g., wildcards) keep natural seed order
+    const hasGroupSlots = tier.some((s) => s.kind === 'pool-rank');
+    if (tIdx === 0 || !hasGroupSlots || len === 1) {
+      for (let i = 0; i < len; i++) {
+        placed[offset + i] = tier[i];
+      }
+      offset += len;
+      continue;
+    }
+
+    if (len <= 8) {
+      // Exact branch-and-bound search over permutations of this tier (fast: stops on 0 cost)
+      let bestCost = Infinity;
+      let bestAssign: SlotSource[] | null = null;
+      const used = new Array<boolean>(len).fill(false);
+      const current: SlotSource[] = new Array(len);
+
+      const search = (step: number, accCost: number) => {
+        if (accCost >= bestCost) return;
+        if (step === len) {
+          bestCost = accCost;
+          bestAssign = [...current];
+          return;
+        }
+        const seedIdx = offset + step;
+        for (let i = 0; i < len; i++) {
+          if (used[i]) continue;
+          const slot = tier[i];
+          const delta = placementCost(slot, seedIdx);
+          if (accCost + delta >= bestCost) continue;
+          used[i] = true;
+          placed[seedIdx] = slot;
+          current[step] = slot;
+          search(step + 1, accCost + delta);
+          placed[seedIdx] = null;
+          used[i] = false;
+          if (bestCost === 0) return;
+        }
+      };
+
+      search(0, 0);
+      const chosen = bestAssign ?? tier;
+      for (let i = 0; i < len; i++) {
+        placed[offset + i] = chosen[i];
+      }
+    } else {
+      // Greedy + pairwise 2-opt swap for very large group counts (> 8 groups)
+      const remaining = [...tier];
+      for (let step = 0; step < len; step++) {
+        const seedIdx = offset + step;
+        let bestIdx = 0;
+        let bestC = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const c = placementCost(remaining[i], seedIdx);
+          if (c < bestC) {
+            bestC = c;
+            bestIdx = i;
+          }
+        }
+        placed[seedIdx] = remaining.splice(bestIdx, 1)[0];
+      }
+      // 2-opt local refinement
+      for (let pass = 0; pass < 4; pass++) {
+        let improved = false;
+        for (let a = 0; a < len; a++) {
+          for (let b = a + 1; b < len; b++) {
+            const idxA = offset + a;
+            const idxB = offset + b;
+            const slotA = placed[idxA]!;
+            const slotB = placed[idxB]!;
+            const before = placementCost(slotA, idxA) + placementCost(slotB, idxB);
+            placed[idxA] = slotB;
+            placed[idxB] = slotA;
+            const after = placementCost(slotB, idxA) + placementCost(slotA, idxB);
+            if (after < before) {
+              improved = true;
+            } else {
+              placed[idxA] = slotA;
+              placed[idxB] = slotB;
+            }
+          }
+        }
+        if (!improved) break;
+      }
+    }
+
+    offset += len;
+  }
+
+  return placed.filter((s): s is SlotSource => s !== null);
+}
+
+/**
+ * Produces advancing slots from a pool phase, grouped by rank tier.
+ * When targeting a knockout bracket, applies bracket-aware cross-seeding so teams
+ * from the same group avoid Round 1 rematches and are split onto opposite halves.
+ */
+function buildPoolAdvancingSlots(sourcePhase: Phase, forKnockout: boolean): SlotSource[] {
   const cfg = sourcePhase.poolConfig;
   if (!cfg || sourcePhase.groups.length === 0) return [];
 
   const groups = sourcePhase.groups;
   const advPerGroup = Math.max(0, cfg.advancePerGroup);
   const bestNext = Math.max(0, cfg.advanceBestNextCount);
-  const slots: SlotSource[] = [];
+  const tiers: SlotSource[][] = [];
 
   for (let rank = 1; rank <= advPerGroup; rank++) {
-    // Alternate group order on even ranks so 1st of Group A pairs against 2nd of Group B in standard bracket seeding
-    const orderedGroups = rank % 2 === 1 ? groups : [...groups].reverse();
-    for (const g of orderedGroups) {
+    const tier: SlotSource[] = [];
+    for (const g of groups) {
       if (rank <= g.slots.length) {
-        slots.push({
+        tier.push({
           kind: 'pool-rank',
           phaseId: sourcePhase.id,
           groupId: g.id,
@@ -41,40 +194,46 @@ function buildPoolAdvancingSlots(sourcePhase: Phase): SlotSource[] {
         });
       }
     }
+    if (tier.length > 0) tiers.push(tier);
   }
 
   // Best k next-placed teams across all groups (e.g. best 2 third-place teams)
-  const nextRank = advPerGroup + 1;
-  for (let order = 1; order <= bestNext; order++) {
-    slots.push({
-      kind: 'pool-best-ranked',
-      phaseId: sourcePhase.id,
-      rank: nextRank,
-      order,
-    });
+  if (bestNext > 0) {
+    const nextRank = advPerGroup + 1;
+    const wildcardTier: SlotSource[] = [];
+    for (let order = 1; order <= bestNext; order++) {
+      wildcardTier.push({
+        kind: 'pool-best-ranked',
+        phaseId: sourcePhase.id,
+        rank: nextRank,
+        order,
+      });
+    }
+    tiers.push(wildcardTier);
   }
 
-  return slots;
+  return forKnockout ? crossSeedPoolSlotsForBracket(tiers) : tiers.flat();
 }
 
 /**
  * Produces symbolic slots for non-advancing teams from a pool phase
  * (to feed a parallel consolation/placement phase).
  */
-function buildPoolEliminatedSlots(sourcePhase: Phase): SlotSource[] {
+function buildPoolEliminatedSlots(sourcePhase: Phase, forKnockout: boolean): SlotSource[] {
   const cfg = sourcePhase.poolConfig;
   if (!cfg || sourcePhase.groups.length === 0) return [];
 
   const groups = sourcePhase.groups;
   const startRank = Math.max(1, cfg.advancePerGroup + 1);
   const maxGroupSize = Math.max(...groups.map((g) => g.slots.length), 0);
-  const slots: SlotSource[] = [];
+  const tiers: SlotSource[][] = [];
 
+  let wildcardsToTrim = cfg.advanceBestNextCount;
   for (let rank = startRank; rank <= maxGroupSize; rank++) {
-    const orderedGroups = rank % 2 === 1 ? groups : [...groups].reverse();
-    for (const g of orderedGroups) {
+    let tier: SlotSource[] = [];
+    for (const g of groups) {
       if (rank <= g.slots.length) {
-        slots.push({
+        tier.push({
           kind: 'pool-rank',
           phaseId: sourcePhase.id,
           groupId: g.id,
@@ -83,13 +242,15 @@ function buildPoolEliminatedSlots(sourcePhase: Phase): SlotSource[] {
         });
       }
     }
+    if (wildcardsToTrim > 0) {
+      const trim = Math.min(wildcardsToTrim, tier.length);
+      tier = tier.slice(trim);
+      wildcardsToTrim -= trim;
+    }
+    if (tier.length > 0) tiers.push(tier);
   }
 
-  // If some next-placed teams advanced as best-next wildcards, trim the count accordingly
-  if (cfg.advanceBestNextCount > 0 && slots.length > cfg.advanceBestNextCount) {
-    return slots.slice(cfg.advanceBestNextCount);
-  }
-  return slots;
+  return forKnockout ? crossSeedPoolSlotsForBracket(tiers) : tiers.flat();
 }
 
 /**
@@ -150,15 +311,16 @@ export function resolvePhaseInputSlots(
     if (!sourcePhase) {
       slots = tournament.teams.map((t): SlotSource => ({ kind: 'team', teamId: t.id }));
     } else if (sourcePhase.type === 'pool') {
+      const forKnockout = phase.type !== 'pool' && phase.seedingMode !== 'random';
       if (phase.sourceRole === 'eliminated') {
-        slots = buildPoolEliminatedSlots(sourcePhase);
+        slots = buildPoolEliminatedSlots(sourcePhase, forKnockout);
       } else if (phase.sourceRole === 'all') {
         slots = [
-          ...buildPoolAdvancingSlots(sourcePhase),
-          ...buildPoolEliminatedSlots(sourcePhase),
+          ...buildPoolAdvancingSlots(sourcePhase, forKnockout),
+          ...buildPoolEliminatedSlots(sourcePhase, forKnockout),
         ];
       } else {
-        slots = buildPoolAdvancingSlots(sourcePhase);
+        slots = buildPoolAdvancingSlots(sourcePhase, forKnockout);
       }
     } else {
       const sourceMatches = builtMatchesByPhase.get(sourcePhase.id) ?? [];
