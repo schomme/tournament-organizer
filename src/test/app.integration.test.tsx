@@ -13,9 +13,9 @@ describe('Tournament Organizer UI integration', () => {
   it('loads the demo tournament and verifies Live Ops, Graphics, Analysis, Setup, and Projector View', () => {
     const { unmount } = render(<App />);
 
-    // 1. Hub renders empty state and Load Demo button
+    // 1. Hub renders empty state and Load Live Demo button
     expect(screen.getByText('Your Tournaments')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: /load demo/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /load live demo/i })[0]);
 
     // 2. Navigated to Live Operations with 2 running matches
     expect(screen.getByRole('heading', { name: 'Live Operations' })).toBeInTheDocument();

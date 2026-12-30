@@ -26,6 +26,9 @@ export function TournamentHubPage() {
   const tournamentsMap = useTournamentStore((s) => s.tournaments);
   const createTournament = useTournamentStore((s) => s.createTournament);
   const loadDemoTournament = useTournamentStore((s) => s.loadDemoTournament);
+  const loadFinishedVolleyball16Example = useTournamentStore(
+    (s) => s.loadFinishedVolleyball16Example
+  );
   const duplicateTournament = useTournamentStore((s) => s.duplicateTournament);
   const deleteTournament = useTournamentStore((s) => s.deleteTournament);
   const importTournamentJson = useTournamentStore((s) => s.importTournamentJson);
@@ -106,7 +109,18 @@ export function TournamentHubPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-fg hover:border-accent transition-colors"
             >
               <Sparkles className="h-4 w-4 text-accent" />
-              Load Demo
+              Load Live Demo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const ex = loadFinishedVolleyball16Example();
+                navigate(`/t/${ex.id}/graphics`);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-fg hover:border-accent transition-colors"
+            >
+              <Trophy className="h-4 w-4 text-warning" />
+              16-Team Finished Example
             </button>
             <button
               type="button"

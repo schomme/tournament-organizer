@@ -371,3 +371,285 @@ export function createDemoTournament(): Tournament {
 
   return recomputeTournament(demo);
 }
+
+/**
+ * Creates a complete, finished 16-team Volleyball example tournament:
+ * - Phase 1: Pool Play — 4 groups of 4 teams, 1 set played by time (15 min), top 2 advance
+ * - Phase 2: Single Out starting at Quarterfinals (cross-seeded) + 3rd-Place match (Best of 3 sets)
+ * All 32 matches are finished with realistic volleyball scores and full rankings.
+ */
+export function createFinishedVolleyball16Example(): Tournament {
+  const teamSpecs = [
+    { name: 'Spike Force', tag: 'SPF' },
+    { name: 'Net Ninjas', tag: 'NTN' },
+    { name: 'Block Party', tag: 'BLP' },
+    { name: 'Sky Servers', tag: 'SKS' },
+    { name: 'Ace Makers', tag: 'ACM' },
+    { name: 'Sand Sharks', tag: 'SNS' },
+    { name: 'Court Kings', tag: 'CTK' },
+    { name: 'Volley Vipers', tag: 'VLV' },
+    { name: 'Jump Setters', tag: 'JMS' },
+    { name: 'Power Diggers', tag: 'PWD' },
+    { name: 'Smash United', tag: 'SMU' },
+    { name: 'Line Hunters', tag: 'LNH' },
+    { name: 'Aero Spikers', tag: 'ASP' },
+    { name: 'Top Spinners', tag: 'TSP' },
+    { name: 'Rally Rebels', tag: 'RLR' },
+    { name: 'Serve Storm', tag: 'SVS' },
+  ];
+
+  const now = new Date().toISOString();
+  const teams = teamSpecs.map((spec, idx) => ({
+    id: `vb16_tm_${idx + 1}`,
+    name: spec.name,
+    shortTag: spec.tag,
+    color: TEAM_COLOR_PALETTE[idx % TEAM_COLOR_PALETTE.length],
+    players: [],
+  }));
+
+  const fields = [1, 2, 3, 4].map((n) => ({
+    id: `vb16_court_${n}`,
+    name: `Court ${n}`,
+  }));
+
+  const poolPhaseId = 'vb16_ph_pool';
+  const koPhaseId = 'vb16_ph_ko';
+
+  const raw: Tournament = {
+    schemaVersion: 1,
+    id: 'vb16_volleyball_city_cup',
+    name: 'Volleyball City Cup 2026 (16 Teams)',
+    sportPresetId: 'volleyball',
+    createdAt: now,
+    updatedAt: now,
+    timespan: {
+      start: '2026-06-20T09:00',
+      end: '2026-06-20T18:00',
+    },
+    scheduleConfig: {
+      useTimeSlots: true,
+      matchDurationMinutes: 15,
+      breakDurationMinutes: 5,
+    },
+    teams,
+    fields,
+    maxParallelMatches: 4,
+    tieBreakers: ['tournament-points', 'score-diff', 'score-for', 'head-to-head'],
+    phases: [
+      {
+        id: poolPhaseId,
+        name: 'Pool Play (15 min)',
+        type: 'pool',
+        order: 0,
+        sourcePhaseId: null,
+        sourceRole: 'all',
+        seedingMode: 'seeded',
+        rules: {
+          bestOfSets: 1,
+          mode: 'time',
+          targetPoints: 25,
+          winByTwo: false,
+          pointCap: null,
+          durationMinutes: 15,
+          allowTie: true,
+          winPoints: 3,
+          tiePoints: 1,
+          lossPoints: 0,
+          forfeitScore: { winner: 25, loser: 0 },
+        },
+        poolConfig: {
+          groupCount: 4,
+          maxTeamsPerGroup: 4,
+          doubleRoundRobin: false,
+          advancePerGroup: 2,
+          advanceBestNextCount: 0,
+        },
+        groups: [],
+        bracketSlots: [],
+        manualTieBreakOrder: {},
+      },
+      {
+        id: koPhaseId,
+        name: 'Knockout Playoffs',
+        type: 'single-out',
+        order: 1,
+        sourcePhaseId: poolPhaseId,
+        sourceRole: 'advancing',
+        seedingMode: 'cross-seed',
+        rules: {
+          bestOfSets: 3,
+          mode: 'points',
+          targetPoints: 25,
+          winByTwo: true,
+          pointCap: 30,
+          durationMinutes: 30,
+          allowTie: false,
+          winPoints: 2,
+          tiePoints: 1,
+          lossPoints: 0,
+          forfeitScore: { winner: 25, loser: 0 },
+        },
+        knockoutConfig: {
+          placementMode: 'third-place',
+          doubleOutFinalMode: 'single-match',
+        },
+        groups: [],
+        bracketSlots: [],
+        manualTieBreakOrder: {},
+      },
+    ],
+    matches: [],
+    matchQueueOrder: [],
+  };
+
+  let tour = recomputeTournament(buildTournamentStructure(raw, { preserveMatchProgress: false }));
+
+  // Strength ranking by team index (1 = strongest) with a couple of realistic upsets & 1 tie
+  const teamRank = new Map(teams.map((t, i) => [t.id, i + 1]));
+
+  // 1. Complete all 24 timed 15-min single-set pool matches
+  let poolCounter = 0;
+  tour = {
+    ...tour,
+    matches: tour.matches.map((m) => {
+      if (m.phaseId !== poolPhaseId || !m.homeTeamId || !m.awayTeamId) return m;
+      const idx = poolCounter++;
+      const hRank = teamRank.get(m.homeTeamId) ?? 8;
+      const aRank = teamRank.get(m.awayTeamId) ?? 8;
+      const courtId = fields[idx % fields.length].id;
+
+      // Include one realistic timed 15-minute draw in Group B between mid-table teams
+      if (m.groupId === `${poolPhaseId}_g2` && idx === 11) {
+        return {
+          ...m,
+          status: 'finished' as const,
+          fieldId: courtId,
+          sets: [{ home: 21, away: 21 }],
+          timer: { elapsedSeconds: 900, startedAt: null },
+        };
+      }
+
+      const margin = Math.min(9, Math.max(2, Math.abs(hRank - aRank) + (idx % 3)));
+      const winnerPts = 22 + (idx % 5);
+      const loserPts = Math.max(12, winnerPts - margin);
+      const homeWins = hRank < aRank;
+
+      return {
+        ...m,
+        status: 'finished' as const,
+        fieldId: courtId,
+        sets: [homeWins ? { home: winnerPts, away: loserPts } : { home: loserPts, away: winnerPts }],
+        timer: { elapsedSeconds: 900, startedAt: null },
+      };
+    }),
+  };
+  tour = recomputeTournament(tour);
+
+  // 2. Complete Quarterfinals (Round 0 of Single Out)
+  const qfScores = [
+    [
+      { home: 25, away: 20 },
+      { home: 25, away: 18 },
+    ],
+    [
+      { home: 23, away: 25 },
+      { home: 25, away: 21 },
+      { home: 25, away: 19 },
+    ],
+    [
+      { home: 25, away: 22 },
+      { home: 27, away: 25 },
+    ],
+    [
+      { home: 20, away: 25 },
+      { home: 22, away: 25 },
+    ],
+  ];
+
+  let qfIdx = 0;
+  tour = {
+    ...tour,
+    matches: tour.matches.map((m) => {
+      if (m.phaseId !== koPhaseId || m.bracketSection !== 'winners' || m.roundIndex !== 0) return m;
+      const sets = qfScores[qfIdx] ?? qfScores[0];
+      const courtId = fields[qfIdx % fields.length].id;
+      qfIdx += 1;
+      return {
+        ...m,
+        status: 'finished' as const,
+        fieldId: courtId,
+        sets,
+        timer: { elapsedSeconds: sets.length * 720, startedAt: null },
+      };
+    }),
+  };
+  tour = recomputeTournament(tour);
+
+  // 3. Complete Semifinals (Round 1 of Single Out)
+  const sfScores = [
+    [
+      { home: 25, away: 19 },
+      { home: 21, away: 25 },
+      { home: 25, away: 22 },
+    ],
+    [
+      { home: 26, away: 24 },
+      { home: 25, away: 20 },
+    ],
+  ];
+
+  let sfIdx = 0;
+  tour = {
+    ...tour,
+    matches: tour.matches.map((m) => {
+      if (m.phaseId !== koPhaseId || m.bracketSection !== 'winners' || m.roundIndex !== 1) return m;
+      const sets = sfScores[sfIdx] ?? sfScores[0];
+      const courtId = fields[sfIdx % fields.length].id;
+      sfIdx += 1;
+      return {
+        ...m,
+        status: 'finished' as const,
+        fieldId: courtId,
+        sets,
+        timer: { elapsedSeconds: sets.length * 780, startedAt: null },
+      };
+    }),
+  };
+  tour = recomputeTournament(tour);
+
+  // 4. Complete 3rd Place Match & Championship Final
+  tour = {
+    ...tour,
+    matches: tour.matches.map((m) => {
+      if (m.phaseId !== koPhaseId) return m;
+      if (m.bracketSection === 'placement' && m.placementRank === 3) {
+        return {
+          ...m,
+          status: 'finished' as const,
+          fieldId: fields[1].id,
+          sets: [
+            { home: 25, away: 23 },
+            { home: 25, away: 21 },
+          ],
+          timer: { elapsedSeconds: 1520, startedAt: null },
+        };
+      }
+      if (m.bracketSection === 'winners' && m.placementRank === 1) {
+        return {
+          ...m,
+          status: 'finished' as const,
+          fieldId: fields[0].id,
+          sets: [
+            { home: 25, away: 22 },
+            { home: 24, away: 26 },
+            { home: 27, away: 25 },
+          ],
+          timer: { elapsedSeconds: 2460, startedAt: null },
+        };
+      }
+      return m;
+    }),
+  };
+
+  return recomputeTournament(tour);
+}

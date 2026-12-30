@@ -21,6 +21,7 @@ import {
 } from '../engine';
 import {
   createDemoTournament,
+  createFinishedVolleyball16Example,
   createNewTournament,
   deleteTournamentFromStorage,
   generateId,
@@ -49,6 +50,7 @@ interface TournamentStoreState {
     fieldCount?: number;
   }) => Tournament;
   loadDemoTournament: () => Tournament;
+  loadFinishedVolleyball16Example: () => Tournament;
   duplicateTournament: (id: string) => Tournament | null;
   deleteTournament: (id: string) => void;
   importTournamentJson: (rawJson: string) => { tournament?: Tournament; error?: string };
@@ -205,6 +207,14 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   loadDemoTournament: () => {
     const t = createDemoTournament();
     return commitTournament(set, t);
+  },
+
+  loadFinishedVolleyball16Example: () => {
+    const t = createFinishedVolleyball16Example();
+    // Ensure a unique ID if loaded multiple times
+    const existing = get().tournaments[t.id];
+    const finalTour = existing ? { ...t, id: generateId('tour') } : t;
+    return commitTournament(set, finalTour);
   },
 
   duplicateTournament: (id) => {

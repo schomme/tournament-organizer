@@ -1,0 +1,1765 @@
+{
+  "schemaVersion": 1,
+  "id": "vb16_volleyball_city_cup",
+  "name": "Volleyball City Cup 2026 (16 Teams)",
+  "sportPresetId": "volleyball",
+  "createdAt": "2026-12-30T19:48:46.882Z",
+  "updatedAt": "2026-12-30T19:48:46.882Z",
+  "timespan": {
+    "start": "2026-06-20T09:00",
+    "end": "2026-06-20T18:00"
+  },
+  "scheduleConfig": {
+    "useTimeSlots": true,
+    "matchDurationMinutes": 15,
+    "breakDurationMinutes": 5
+  },
+  "teams": [
+    {
+      "id": "vb16_tm_1",
+      "name": "Spike Force",
+      "shortTag": "SPF",
+      "color": "#0284c7",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_2",
+      "name": "Net Ninjas",
+      "shortTag": "NTN",
+      "color": "#dc2626",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_3",
+      "name": "Block Party",
+      "shortTag": "BLP",
+      "color": "#16a34a",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_4",
+      "name": "Sky Servers",
+      "shortTag": "SKS",
+      "color": "#d97706",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_5",
+      "name": "Ace Makers",
+      "shortTag": "ACM",
+      "color": "#7c3aed",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_6",
+      "name": "Sand Sharks",
+      "shortTag": "SNS",
+      "color": "#db2777",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_7",
+      "name": "Court Kings",
+      "shortTag": "CTK",
+      "color": "#0d9488",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_8",
+      "name": "Volley Vipers",
+      "shortTag": "VLV",
+      "color": "#ea580c",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_9",
+      "name": "Jump Setters",
+      "shortTag": "JMS",
+      "color": "#2563eb",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_10",
+      "name": "Power Diggers",
+      "shortTag": "PWD",
+      "color": "#65a30d",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_11",
+      "name": "Smash United",
+      "shortTag": "SMU",
+      "color": "#9333ea",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_12",
+      "name": "Line Hunters",
+      "shortTag": "LNH",
+      "color": "#0891b2",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_13",
+      "name": "Aero Spikers",
+      "shortTag": "ASP",
+      "color": "#0284c7",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_14",
+      "name": "Top Spinners",
+      "shortTag": "TSP",
+      "color": "#dc2626",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_15",
+      "name": "Rally Rebels",
+      "shortTag": "RLR",
+      "color": "#16a34a",
+      "players": []
+    },
+    {
+      "id": "vb16_tm_16",
+      "name": "Serve Storm",
+      "shortTag": "SVS",
+      "color": "#d97706",
+      "players": []
+    }
+  ],
+  "fields": [
+    {
+      "id": "vb16_court_1",
+      "name": "Court 1"
+    },
+    {
+      "id": "vb16_court_2",
+      "name": "Court 2"
+    },
+    {
+      "id": "vb16_court_3",
+      "name": "Court 3"
+    },
+    {
+      "id": "vb16_court_4",
+      "name": "Court 4"
+    }
+  ],
+  "maxParallelMatches": 4,
+  "tieBreakers": [
+    "tournament-points",
+    "score-diff",
+    "score-for",
+    "head-to-head"
+  ],
+  "phases": [
+    {
+      "id": "vb16_ph_pool",
+      "name": "Pool Play (15 min)",
+      "type": "pool",
+      "order": 0,
+      "sourcePhaseId": null,
+      "sourceRole": "all",
+      "seedingMode": "seeded",
+      "rules": {
+        "bestOfSets": 1,
+        "mode": "time",
+        "targetPoints": 25,
+        "winByTwo": false,
+        "pointCap": null,
+        "durationMinutes": 15,
+        "allowTie": true,
+        "winPoints": 3,
+        "tiePoints": 1,
+        "lossPoints": 0,
+        "forfeitScore": {
+          "winner": 25,
+          "loser": 0
+        }
+      },
+      "poolConfig": {
+        "groupCount": 4,
+        "maxTeamsPerGroup": 4,
+        "doubleRoundRobin": false,
+        "advancePerGroup": 2,
+        "advanceBestNextCount": 0
+      },
+      "groups": [
+        {
+          "id": "vb16_ph_pool_g1",
+          "name": "Group A",
+          "slots": [
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_1"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_8"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_9"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_16"
+            }
+          ]
+        },
+        {
+          "id": "vb16_ph_pool_g2",
+          "name": "Group B",
+          "slots": [
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_2"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_7"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_10"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_15"
+            }
+          ]
+        },
+        {
+          "id": "vb16_ph_pool_g3",
+          "name": "Group C",
+          "slots": [
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_3"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_6"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_11"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_14"
+            }
+          ]
+        },
+        {
+          "id": "vb16_ph_pool_g4",
+          "name": "Group D",
+          "slots": [
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_4"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_5"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_12"
+            },
+            {
+              "kind": "team",
+              "teamId": "vb16_tm_13"
+            }
+          ]
+        }
+      ],
+      "bracketSlots": [],
+      "manualTieBreakOrder": {}
+    },
+    {
+      "id": "vb16_ph_ko",
+      "name": "Knockout Playoffs",
+      "type": "single-out",
+      "order": 1,
+      "sourcePhaseId": "vb16_ph_pool",
+      "sourceRole": "advancing",
+      "seedingMode": "cross-seed",
+      "rules": {
+        "bestOfSets": 3,
+        "mode": "points",
+        "targetPoints": 25,
+        "winByTwo": true,
+        "pointCap": 30,
+        "durationMinutes": 30,
+        "allowTie": false,
+        "winPoints": 2,
+        "tiePoints": 1,
+        "lossPoints": 0,
+        "forfeitScore": {
+          "winner": 25,
+          "loser": 0
+        }
+      },
+      "knockoutConfig": {
+        "placementMode": "third-place",
+        "doubleOutFinalMode": "single-match"
+      },
+      "groups": [],
+      "bracketSlots": [
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g1",
+          "rank": 1,
+          "groupName": "Group A"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g2",
+          "rank": 1,
+          "groupName": "Group B"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g3",
+          "rank": 1,
+          "groupName": "Group C"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g4",
+          "rank": 1,
+          "groupName": "Group D"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g2",
+          "rank": 2,
+          "groupName": "Group B"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g1",
+          "rank": 2,
+          "groupName": "Group A"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g4",
+          "rank": 2,
+          "groupName": "Group D"
+        },
+        {
+          "kind": "pool-rank",
+          "phaseId": "vb16_ph_pool",
+          "groupId": "vb16_ph_pool_g3",
+          "rank": 2,
+          "groupName": "Group C"
+        }
+      ],
+      "manualTieBreakOrder": {}
+    }
+  ],
+  "matches": [
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_1",
+      "awayTeamId": "vb16_tm_16",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 22,
+          "away": 13
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_16",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r1_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 0,
+      "label": "Group A · R1 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_1"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_16"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_8",
+      "awayTeamId": "vb16_tm_9",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 23,
+          "away": 21
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_8",
+      "loserTeamId": "vb16_tm_9",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r1_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 1,
+      "label": "Group A · R1 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_8"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_9"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_9",
+      "awayTeamId": "vb16_tm_1",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 15,
+          "away": 24
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_9",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r2_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 0,
+      "label": "Group A · R2 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_9"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_1"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_16",
+      "awayTeamId": "vb16_tm_8",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 17,
+          "away": 25
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_8",
+      "loserTeamId": "vb16_tm_16",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r2_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 1,
+      "label": "Group A · R2 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_16"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_8"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_1",
+      "awayTeamId": "vb16_tm_8",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 26,
+          "away": 18
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_8",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r3_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "Group A · R3 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_1"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_8"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g1",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_9",
+      "awayTeamId": "vb16_tm_16",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 22,
+          "away": 13
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_9",
+      "loserTeamId": "vb16_tm_16",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g1_r3_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 1,
+      "label": "Group A · R3 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_9"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_16"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_2",
+      "awayTeamId": "vb16_tm_15",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 23,
+          "away": 14
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_2",
+      "loserTeamId": "vb16_tm_15",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r1_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 0,
+      "label": "Group B · R1 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_2"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_15"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_7",
+      "awayTeamId": "vb16_tm_10",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 24,
+          "away": 20
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_7",
+      "loserTeamId": "vb16_tm_10",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r1_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 1,
+      "label": "Group B · R1 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_7"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_10"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_10",
+      "awayTeamId": "vb16_tm_2",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 16,
+          "away": 25
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_2",
+      "loserTeamId": "vb16_tm_10",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r2_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 0,
+      "label": "Group B · R2 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_10"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_2"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_15",
+      "awayTeamId": "vb16_tm_7",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 18,
+          "away": 26
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_7",
+      "loserTeamId": "vb16_tm_15",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r2_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 1,
+      "label": "Group B · R2 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_15"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_7"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_2",
+      "awayTeamId": "vb16_tm_7",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 22,
+          "away": 16
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_2",
+      "loserTeamId": "vb16_tm_7",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r3_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "Group B · R3 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_2"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_7"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g2",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_10",
+      "awayTeamId": "vb16_tm_15",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 21,
+          "away": 21
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "tie",
+      "winnerTeamId": null,
+      "loserTeamId": null,
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g2_r3_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 1,
+      "label": "Group B · R3 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_10"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_15"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_3",
+      "awayTeamId": "vb16_tm_14",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 24,
+          "away": 15
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_3",
+      "loserTeamId": "vb16_tm_14",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r1_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 0,
+      "label": "Group C · R1 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_3"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_14"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_6",
+      "awayTeamId": "vb16_tm_11",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 19
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_6",
+      "loserTeamId": "vb16_tm_11",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r1_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 1,
+      "label": "Group C · R1 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_6"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_11"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_11",
+      "awayTeamId": "vb16_tm_3",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 17,
+          "away": 26
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_3",
+      "loserTeamId": "vb16_tm_11",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r2_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 0,
+      "label": "Group C · R2 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_11"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_3"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_14",
+      "awayTeamId": "vb16_tm_6",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 14,
+          "away": 22
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_6",
+      "loserTeamId": "vb16_tm_14",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r2_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 1,
+      "label": "Group C · R2 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_14"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_6"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_3",
+      "awayTeamId": "vb16_tm_6",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 23,
+          "away": 19
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_3",
+      "loserTeamId": "vb16_tm_6",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r3_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "Group C · R3 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_3"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_6"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g3",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_11",
+      "awayTeamId": "vb16_tm_14",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 24,
+          "away": 19
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_11",
+      "loserTeamId": "vb16_tm_14",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g3_r3_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 1,
+      "label": "Group C · R3 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_11"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_14"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_4",
+      "awayTeamId": "vb16_tm_13",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 16
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_4",
+      "loserTeamId": "vb16_tm_13",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r1_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 0,
+      "label": "Group D · R1 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_4"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_13"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_5",
+      "awayTeamId": "vb16_tm_12",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 26,
+          "away": 18
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_5",
+      "loserTeamId": "vb16_tm_12",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r1_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 0,
+      "matchIndex": 1,
+      "label": "Group D · R1 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_5"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_12"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_12",
+      "awayTeamId": "vb16_tm_4",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 13,
+          "away": 22
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_4",
+      "loserTeamId": "vb16_tm_12",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T09:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r2_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 0,
+      "label": "Group D · R2 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_12"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_4"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_13",
+      "awayTeamId": "vb16_tm_5",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 15,
+          "away": 23
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_5",
+      "loserTeamId": "vb16_tm_13",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:00",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r2_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 1,
+      "matchIndex": 1,
+      "label": "Group D · R2 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_13"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_5"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_4",
+      "awayTeamId": "vb16_tm_5",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 24,
+          "away": 22
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_4",
+      "loserTeamId": "vb16_tm_5",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:20",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r3_m1",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "Group D · R3 M1",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_4"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_5"
+      }
+    },
+    {
+      "groupId": "vb16_ph_pool_g4",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_12",
+      "awayTeamId": "vb16_tm_13",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 22
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_12",
+      "loserTeamId": "vb16_tm_13",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T10:40",
+      "timer": {
+        "elapsedSeconds": 900,
+        "startedAt": null
+      },
+      "id": "vb16_ph_pool_vb16_ph_pool_g4_r3_m2",
+      "phaseId": "vb16_ph_pool",
+      "roundIndex": 2,
+      "matchIndex": 1,
+      "label": "Group D · R3 M2",
+      "homeSource": {
+        "kind": "team",
+        "teamId": "vb16_tm_12"
+      },
+      "awaySource": {
+        "kind": "team",
+        "teamId": "vb16_tm_13"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_1",
+      "awayTeamId": "vb16_tm_6",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 20
+        },
+        {
+          "home": 25,
+          "away": 18
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_6",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:00",
+      "timer": {
+        "elapsedSeconds": 1440,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r1_m1",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 0,
+      "matchIndex": 0,
+      "label": "Quarterfinal 1",
+      "homeSource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g1",
+        "rank": 1,
+        "groupName": "Group A"
+      },
+      "awaySource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g3",
+        "rank": 2,
+        "groupName": "Group C"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_4",
+      "awayTeamId": "vb16_tm_7",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 23,
+          "away": 25
+        },
+        {
+          "home": 25,
+          "away": 21
+        },
+        {
+          "home": 25,
+          "away": 19
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_4",
+      "loserTeamId": "vb16_tm_7",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:00",
+      "timer": {
+        "elapsedSeconds": 2160,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r1_m2",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 0,
+      "matchIndex": 1,
+      "label": "Quarterfinal 2",
+      "homeSource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g4",
+        "rank": 1,
+        "groupName": "Group D"
+      },
+      "awaySource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g2",
+        "rank": 2,
+        "groupName": "Group B"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_2",
+      "awayTeamId": "vb16_tm_5",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 22
+        },
+        {
+          "home": 27,
+          "away": 25
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_2",
+      "loserTeamId": "vb16_tm_5",
+      "fieldId": "vb16_court_3",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:00",
+      "timer": {
+        "elapsedSeconds": 1440,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r1_m3",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 0,
+      "matchIndex": 2,
+      "label": "Quarterfinal 3",
+      "homeSource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g2",
+        "rank": 1,
+        "groupName": "Group B"
+      },
+      "awaySource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g4",
+        "rank": 2,
+        "groupName": "Group D"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_3",
+      "awayTeamId": "vb16_tm_8",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 20,
+          "away": 25
+        },
+        {
+          "home": 22,
+          "away": 25
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "away",
+      "winnerTeamId": "vb16_tm_8",
+      "loserTeamId": "vb16_tm_3",
+      "fieldId": "vb16_court_4",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:00",
+      "timer": {
+        "elapsedSeconds": 1440,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r1_m4",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 0,
+      "matchIndex": 3,
+      "label": "Quarterfinal 4",
+      "homeSource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g3",
+        "rank": 1,
+        "groupName": "Group C"
+      },
+      "awaySource": {
+        "kind": "pool-rank",
+        "phaseId": "vb16_ph_pool",
+        "groupId": "vb16_ph_pool_g1",
+        "rank": 2,
+        "groupName": "Group A"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_1",
+      "awayTeamId": "vb16_tm_4",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 19
+        },
+        {
+          "home": 21,
+          "away": 25
+        },
+        {
+          "home": 25,
+          "away": 22
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_4",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:20",
+      "timer": {
+        "elapsedSeconds": 2340,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r2_m1",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 1,
+      "matchIndex": 0,
+      "label": "Semifinal 1",
+      "homeSource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r1_m1",
+        "matchLabel": "Quarterfinal 1"
+      },
+      "awaySource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r1_m2",
+        "matchLabel": "Quarterfinal 2"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_2",
+      "awayTeamId": "vb16_tm_8",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 26,
+          "away": 24
+        },
+        {
+          "home": 25,
+          "away": 20
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_2",
+      "loserTeamId": "vb16_tm_8",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:20",
+      "timer": {
+        "elapsedSeconds": 1560,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r2_m2",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 1,
+      "matchIndex": 1,
+      "label": "Semifinal 2",
+      "homeSource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r1_m3",
+        "matchLabel": "Quarterfinal 3"
+      },
+      "awaySource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r1_m4",
+        "matchLabel": "Quarterfinal 4"
+      }
+    },
+    {
+      "bracketSection": "winners",
+      "placementRank": 1,
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_1",
+      "awayTeamId": "vb16_tm_2",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 22
+        },
+        {
+          "home": 24,
+          "away": 26
+        },
+        {
+          "home": 27,
+          "away": 25
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_1",
+      "loserTeamId": "vb16_tm_2",
+      "fieldId": "vb16_court_1",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:20",
+      "timer": {
+        "elapsedSeconds": 2460,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_r3_m1",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "Final",
+      "homeSource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r2_m1",
+        "matchLabel": "Semifinal 1"
+      },
+      "awaySource": {
+        "kind": "match-winner",
+        "matchId": "vb16_ph_ko_so_r2_m2",
+        "matchLabel": "Semifinal 2"
+      }
+    },
+    {
+      "bracketSection": "placement",
+      "placementRank": 3,
+      "isBracketReset": false,
+      "homeManualOverride": null,
+      "awayManualOverride": null,
+      "homeTeamId": "vb16_tm_4",
+      "awayTeamId": "vb16_tm_8",
+      "status": "finished",
+      "sets": [
+        {
+          "home": 25,
+          "away": 23
+        },
+        {
+          "home": 25,
+          "away": 21
+        }
+      ],
+      "tiebreak": null,
+      "forfeitWinner": null,
+      "winnerSide": "home",
+      "winnerTeamId": "vb16_tm_4",
+      "loserTeamId": "vb16_tm_8",
+      "fieldId": "vb16_court_2",
+      "scheduledTimeOverride": null,
+      "computedScheduledTime": "2026-06-20T11:20",
+      "timer": {
+        "elapsedSeconds": 1520,
+        "startedAt": null
+      },
+      "id": "vb16_ph_ko_so_p3",
+      "phaseId": "vb16_ph_ko",
+      "roundIndex": 2,
+      "matchIndex": 0,
+      "label": "3rd Place",
+      "homeSource": {
+        "kind": "match-loser",
+        "matchId": "vb16_ph_ko_so_r2_m1",
+        "matchLabel": "Semifinal 1"
+      },
+      "awaySource": {
+        "kind": "match-loser",
+        "matchId": "vb16_ph_ko_so_r2_m2",
+        "matchLabel": "Semifinal 2"
+      }
+    }
+  ],
+  "matchQueueOrder": [
+    "vb16_ph_pool_vb16_ph_pool_g1_r1_m1",
+    "vb16_ph_pool_vb16_ph_pool_g2_r1_m1",
+    "vb16_ph_pool_vb16_ph_pool_g3_r1_m1",
+    "vb16_ph_pool_vb16_ph_pool_g4_r1_m1",
+    "vb16_ph_pool_vb16_ph_pool_g1_r1_m2",
+    "vb16_ph_pool_vb16_ph_pool_g2_r1_m2",
+    "vb16_ph_pool_vb16_ph_pool_g3_r1_m2",
+    "vb16_ph_pool_vb16_ph_pool_g4_r1_m2",
+    "vb16_ph_pool_vb16_ph_pool_g1_r2_m1",
+    "vb16_ph_pool_vb16_ph_pool_g2_r2_m1",
+    "vb16_ph_pool_vb16_ph_pool_g3_r2_m1",
+    "vb16_ph_pool_vb16_ph_pool_g4_r2_m1",
+    "vb16_ph_pool_vb16_ph_pool_g1_r2_m2",
+    "vb16_ph_pool_vb16_ph_pool_g2_r2_m2",
+    "vb16_ph_pool_vb16_ph_pool_g3_r2_m2",
+    "vb16_ph_pool_vb16_ph_pool_g4_r2_m2",
+    "vb16_ph_pool_vb16_ph_pool_g1_r3_m1",
+    "vb16_ph_pool_vb16_ph_pool_g2_r3_m1",
+    "vb16_ph_pool_vb16_ph_pool_g3_r3_m1",
+    "vb16_ph_pool_vb16_ph_pool_g4_r3_m1",
+    "vb16_ph_pool_vb16_ph_pool_g1_r3_m2",
+    "vb16_ph_pool_vb16_ph_pool_g2_r3_m2",
+    "vb16_ph_pool_vb16_ph_pool_g3_r3_m2",
+    "vb16_ph_pool_vb16_ph_pool_g4_r3_m2",
+    "vb16_ph_ko_so_r1_m1",
+    "vb16_ph_ko_so_r1_m2",
+    "vb16_ph_ko_so_r1_m3",
+    "vb16_ph_ko_so_r1_m4",
+    "vb16_ph_ko_so_r2_m1",
+    "vb16_ph_ko_so_r2_m2",
+    "vb16_ph_ko_so_r3_m1",
+    "vb16_ph_ko_so_p3"
+  ]
+}
