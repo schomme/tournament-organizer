@@ -23,7 +23,7 @@ import {
 } from '../../engine';
 import { useTournamentStore } from '../../store/useTournamentStore';
 import { useTranslation } from '../../i18n/useTranslation';
-import { translateScoringValidationError } from '../../i18n/translations';
+import { localizeMatchLabel, translateScoringValidationError } from '../../i18n/translations';
 import { Modal } from '../common/Modal';
 import { TeamBadge } from '../common/TeamBadge';
 import { MatchTimerBadge } from '../common/MatchTimerBadge';
@@ -103,7 +103,7 @@ export function QuickMatchModal({ tournament, matchId, onClose }: QuickMatchModa
   return (
     <Modal
       open={Boolean(match)}
-      title={t('quickMatchTitle', { label: match.label })}
+      title={t('quickMatchTitle', { label: localizeMatchLabel(match.label, language) })}
       onClose={onClose}
       maxWidthClass="max-w-xl"
     >

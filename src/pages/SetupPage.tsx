@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -89,6 +89,18 @@ export function SetupPage() {
     phaseId: string;
     slotIdx: number;
   } | null>(null);
+
+  useEffect(() => {
+    if (!selectedPoolSlot && !selectedBracketSlot) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedPoolSlot(null);
+        setSelectedBracketSlot(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedPoolSlot, selectedBracketSlot]);
 
   const teamsById = useMemo(
     () => new Map((tournament?.teams ?? []).map((tm) => [tm.id, tm])),
@@ -228,6 +240,15 @@ export function SetupPage() {
                   />
                 </div>
               </div>
+
+              {tournament.timespan.start &&
+                tournament.timespan.end &&
+                tournament.timespan.end < tournament.timespan.start && (
+                  <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    {t('warnEndBeforeStart')}
+                  </div>
+                )}
 
               <div className="pt-2">
                 <label className="block text-xs font-bold uppercase text-fg-muted">
@@ -582,6 +603,7 @@ export function SetupPage() {
                 phase={phase}
                 index={idx}
                 allPhases={orderedPhases}
+                teamCount={tournament.teams.length}
                 onUpdate={(patch) => {
                   const isStructural = Boolean(
                     patch.type !== undefined ||
@@ -761,8 +783,30 @@ export function SetupPage() {
                 </div>
 
                 {phase.type === 'pool' ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {phase.groups.map((group) => (
+                  <div className="space-y-3">
+                    {selectedPoolSlot && selectedPoolSlot.phaseId === phase.id && (() => {
+                      const selGroup = phase.groups.find((g) => g.id === selectedPoolSlot.groupId);
+                      const selSlot = selGroup?.slots[selectedPoolSlot.slotIdx];
+                      if (!selSlot) return null;
+                      return (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3.5 py-2 text-xs font-bold text-accent">
+                          <span>
+                            {t('swapSelectedBanner', {
+                              label: formatSlotLabelLocalized(selSlot, teamsById, language),
+                            })}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPoolSlot(null)}
+                            className="rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-fg hover:text-accent"
+                          >
+                            {t('cancel')}
+                          </button>
+                        </div>
+                      );
+                    })()}
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {phase.groups.map((group) => (
                       <div
                         key={group.id}
                         className="rounded-xl border border-border bg-surface-elevated/50 p-3 space-y-1.5"
@@ -780,6 +824,10 @@ export function SetupPage() {
                               key={sIdx}
                               type="button"
                               onClick={() => {
+                                if (isSelected) {
+                                  setSelectedPoolSlot(null);
+                                  return;
+                                }
                                 if (!selectedPoolSlot || selectedPoolSlot.phaseId !== phase.id) {
                                   setSelectedPoolSlot({
                                     phaseId: phase.id,
@@ -813,11 +861,33 @@ export function SetupPage() {
                           );
                         })}
                       </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
-                    {phase.bracketSlots.map((slot, sIdx) => {
+                  <div className="space-y-3">
+                    {selectedBracketSlot && selectedBracketSlot.phaseId === phase.id && (() => {
+                      const selSlot = phase.bracketSlots[selectedBracketSlot.slotIdx];
+                      if (!selSlot) return null;
+                      return (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3.5 py-2 text-xs font-bold text-accent">
+                          <span>
+                            {t('swapSelectedBanner', {
+                              label: formatSlotLabelLocalized(selSlot, teamsById, language),
+                            })}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBracketSlot(null)}
+                            className="rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-fg hover:text-accent"
+                          >
+                            {t('cancel')}
+                          </button>
+                        </div>
+                      );
+                    })()}
+                    <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+                      {phase.bracketSlots.map((slot, sIdx) => {
                       const isSelected =
                         selectedBracketSlot?.phaseId === phase.id &&
                         selectedBracketSlot?.slotIdx === sIdx;
@@ -826,6 +896,10 @@ export function SetupPage() {
                           key={sIdx}
                           type="button"
                           onClick={() => {
+                            if (isSelected) {
+                              setSelectedBracketSlot(null);
+                              return;
+                            }
                             if (!selectedBracketSlot || selectedBracketSlot.phaseId !== phase.id) {
                               setSelectedBracketSlot({ phaseId: phase.id, slotIdx: sIdx });
                             } else {
@@ -846,7 +920,8 @@ export function SetupPage() {
                           {formatSlotLabelLocalized(slot, teamsById, language)}
                         </button>
                       );
-                    })}
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -913,6 +988,7 @@ function PhaseConfigCard({
   phase,
   index,
   allPhases,
+  teamCount,
   onUpdate,
   onMoveUp,
   onMoveDown,
@@ -921,6 +997,7 @@ function PhaseConfigCard({
   phase: Phase;
   index: number;
   allPhases: Phase[];
+  teamCount: number;
   onUpdate: (patch: Partial<Phase>) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -931,8 +1008,42 @@ function PhaseConfigCard({
   const canTie =
     phase.type === 'pool' && phase.rules.bestOfSets === 1 && phase.rules.mode === 'time';
 
+  const warnings: string[] = [];
+  if (phase.type === 'pool' && phase.poolConfig) {
+    if (!phase.sourcePhaseId && phase.poolConfig.groupCount > teamCount) {
+      warnings.push(
+        t('warnMoreGroupsThanTeams', { groups: phase.poolConfig.groupCount, teams: teamCount })
+      );
+    }
+    const nonEmptySizes = phase.groups.map((g) => g.slots.length).filter((n) => n > 0);
+    const minGroupSize = nonEmptySizes.length > 0 ? Math.min(...nonEmptySizes) : 0;
+    if (minGroupSize > 0 && phase.poolConfig.advancePerGroup >= minGroupSize) {
+      warnings.push(
+        t('warnAdvanceExceedsGroup', {
+          adv: phase.poolConfig.advancePerGroup,
+          size: minGroupSize,
+        })
+      );
+    }
+  } else if (phase.type !== 'pool' && phase.bracketSlots.length < 2) {
+    warnings.push(t('warnKnockoutTooFewTeams'));
+  }
+
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+      {warnings.length > 0 && (
+        <div className="space-y-1.5">
+          {warnings.map((w, idx) => (
+            <div
+              key={idx}
+              className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-semibold text-warning"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{w}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-xs font-extrabold text-accent">

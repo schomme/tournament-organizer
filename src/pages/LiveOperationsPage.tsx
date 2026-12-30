@@ -27,7 +27,7 @@ import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
-import { translateScoringValidationError } from '../i18n/translations';
+import { localizeMatchLabel, translateScoringValidationError } from '../i18n/translations';
 import { loadSoundEnabled, playTimerHorn, saveSoundEnabled } from '../utils/soundAlert';
 import {
   evaluateMatch,
@@ -89,7 +89,7 @@ function LiveMatchCard({
             {fieldName}
           </span>
           <span className="truncate text-xs font-bold text-fg">
-            {phase.name} · {match.label}
+            {phase.name} · {localizeMatchLabel(match.label, language)}
           </span>
         </div>
 
@@ -898,7 +898,7 @@ export function LiveOperationsPage() {
                           <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-fg">
                             {phase?.name}
                           </span>
-                          <span>{m.label}</span>
+                          <span>{localizeMatchLabel(m.label, language)}</span>
                           {m.computedScheduledTime && (
                             <span className="inline-flex items-center gap-1 tabular-nums text-accent">
                               <Clock className="h-3 w-3" />
@@ -1021,7 +1021,7 @@ export function LiveOperationsPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-semibold text-fg-muted">
-                        {phase?.name} · {m.label}
+                        {phase?.name} · {localizeMatchLabel(m.label, language)}
                         {m.status === 'forfeit' && (
                           <span className="ml-1.5 text-warning">{t('forfeitTag')}</span>
                         )}
@@ -1073,7 +1073,9 @@ export function LiveOperationsPage() {
       {/* Edit Past Match Modal */}
       <Modal
         open={Boolean(editingMatch)}
-        title={t('editMatchTitle', { label: editingMatch?.label ?? '' })}
+        title={t('editMatchTitle', {
+          label: editingMatch ? localizeMatchLabel(editingMatch.label, language) : '',
+        })}
         onClose={() => setEditingMatchId(null)}
       >
         {editingMatch && editingPhase && (

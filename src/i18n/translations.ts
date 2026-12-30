@@ -241,6 +241,18 @@ export const TRANSLATIONS = {
     clickTeamToHighlight: 'Click any team name to highlight all of its matches',
     backupRecommended: 'Backup recommended',
     backedUp: 'Backed up',
+    // Final Polish
+    warnEndBeforeStart: 'End date/time is earlier than start date/time.',
+    warnAdvanceExceedsGroup:
+      'Advance per group ({adv}) is greater than or equal to the smallest group size ({size}).',
+    warnMoreGroupsThanTeams: 'More groups ({groups}) than teams ({teams}) — some groups will be empty.',
+    warnKnockoutTooFewTeams:
+      'Fewer than 2 teams enter this knockout phase. Check upstream advancing rules.',
+    swapSelectedBanner: 'Selected: {label} — click another slot in this phase to swap.',
+    clickHighlightTooltip: 'Click to highlight this team',
+    clickDetailsTooltip: 'Click to open match details',
+    projectorSlideLabel: 'Groups {start}–{end} of {total}',
+    enableAutoRotateHint: 'Tip: Enable Auto-Rotate for 16-team TV display',
     liveOpsSummary:
       'Running {running} of {limit} max parallel matches across {fields} fields.',
     runningPill: '{count} Running',
@@ -615,6 +627,19 @@ export const TRANSLATIONS = {
     clickTeamToHighlight: 'Klicke ein Team an, um alle Spiele hervorzuheben',
     backupRecommended: 'Backup empfohlen',
     backedUp: 'Gesichert',
+    // Final Polish
+    warnEndBeforeStart: 'Das Enddatum liegt vor dem Startdatum.',
+    warnAdvanceExceedsGroup:
+      'Weiterkommende pro Gruppe ({adv}) ist größer oder gleich der kleinsten Gruppengröße ({size}).',
+    warnMoreGroupsThanTeams:
+      'Mehr Gruppen ({groups}) als Teams ({teams}) — einige Gruppen bleiben leer.',
+    warnKnockoutTooFewTeams:
+      'Weniger als 2 Teams rücken in diese K.-o.-Phase vor. Prüfe die Vorrunden-Einstellungen.',
+    swapSelectedBanner: 'Ausgewählt: {label} — klicke einen zweiten Platz zum Tauschen an.',
+    clickHighlightTooltip: 'Klicken, um dieses Team hervorzuheben',
+    clickDetailsTooltip: 'Klicken für Spieldetails',
+    projectorSlideLabel: 'Gruppen {start}–{end} von {total}',
+    enableAutoRotateHint: 'Tipp: Auto-Wechsel für 16-Teams TV-Anzeige aktivieren',
     liveOpsSummary:
       '{running} von max. {limit} parallelen Spielen aktiv auf {fields} Feldern.',
     runningPill: '{count} Aktiv',
@@ -856,6 +881,21 @@ export function translateScoringValidationError(lang: Language, rawError: string
   return rawError;
 }
 
+export function localizeMatchLabel(label: string, lang: Language): string {
+  if (lang !== 'de') return label;
+  return label
+    .replace(/^Group\b/, 'Gruppe')
+    .replace(/\bM(\d+)\b/g, 'Sp$1')
+    .replace(/^Quarterfinal\b/, 'Viertelfinale')
+    .replace(/^Semifinal\b/, 'Halbfinale')
+    .replace(/^Final\b/, 'Finale')
+    .replace(/^3rd Place\b/, 'Spiel um Platz 3')
+    .replace(/^Grand Final \(Reset\)/, 'Finale (Reset)')
+    .replace(/^Grand Final\b/, 'Finale')
+    .replace(/^Round of 16\b/, 'Achtelfinale')
+    .replace(/^Round of (\d+)/, 'Runde der letzten $1');
+}
+
 export function formatSlotLabelLocalized(
   source: SlotSource,
   teamsById: Map<string, Team>,
@@ -869,17 +909,6 @@ export function formatSlotLabelLocalized(
 
   const localizeGroup = (name: string) =>
     lang === 'de' ? name.replace(/^Group\b/, 'Gruppe') : name;
-
-  const localizeMatchLabel = (label: string) => {
-    if (lang !== 'de') return label;
-    return label
-      .replace(/^Quarterfinal\b/, 'Viertelfinale')
-      .replace(/^Semifinal\b/, 'Halbfinale')
-      .replace(/^Final\b/, 'Finale')
-      .replace(/^3rd Place\b/, 'Spiel um Platz 3')
-      .replace(/^Grand Final \(Reset\)/, 'Finale (Reset)')
-      .replace(/^Grand Final\b/, 'Finale');
-  };
 
   switch (source.kind) {
     case 'team':
@@ -907,11 +936,11 @@ export function formatSlotLabelLocalized(
         ? `Bester ${source.rank}. #${source.order}`
         : `Best ${source.rank}th #${source.order}`;
     case 'match-winner': {
-      const mLabel = localizeMatchLabel(source.matchLabel ?? source.matchId);
+      const mLabel = localizeMatchLabel(source.matchLabel ?? source.matchId, lang);
       return lang === 'de' ? `Sieger ${mLabel}` : `Winner ${mLabel}`;
     }
     case 'match-loser': {
-      const mLabel = localizeMatchLabel(source.matchLabel ?? source.matchId);
+      const mLabel = localizeMatchLabel(source.matchLabel ?? source.matchId, lang);
       return lang === 'de' ? `Verlierer ${mLabel}` : `Loser ${mLabel}`;
     }
     case 'tbd':

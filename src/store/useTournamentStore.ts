@@ -672,11 +672,35 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   updateMatchSets: (id, matchId, sets) => {
     const t = get().tournaments[id];
     if (!t) return;
+    const phaseMap = new Map(t.phases.map((p) => [p.id, p]));
     const sanitized = sets.map((s) => ({
       home: Math.max(0, Math.floor(Number(s.home) || 0)),
       away: Math.max(0, Math.floor(Number(s.away) || 0)),
     }));
-    const matches = t.matches.map((m) => (m.id === matchId ? { ...m, sets: sanitized } : m));
+    const matches = t.matches.map((m) => {
+      if (m.id !== matchId) return m;
+      const nextSets = [...sanitized];
+      const phase = phaseMap.get(m.phaseId);
+      // Auto-add next set on direct numeric input too (skip if user intentionally removed a set)
+      if (
+        nextSets.length >= m.sets.length &&
+        phase &&
+        phase.rules.bestOfSets > 1 &&
+        nextSets.length > 0 &&
+        nextSets.length < phase.rules.bestOfSets
+      ) {
+        const rules = normalizeMatchRules(phase.type, phase.rules);
+        const lastIdx = nextSets.length - 1;
+        const setRes = evaluateSet(nextSets[lastIdx], rules, rules.mode === 'time');
+        if (setRes.complete && setRes.winner && setRes.winner !== 'tie') {
+          const evalMatch = evaluateMatch({ ...m, sets: nextSets }, phase.type, rules);
+          if (!evalMatch.isComplete) {
+            nextSets.push({ home: 0, away: 0 });
+          }
+        }
+      }
+      return { ...m, sets: nextSets };
+    });
     commitTournament(set, { ...t, matches });
   },
 

@@ -3,6 +3,7 @@ import { Award, Radio, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Match, Phase, Team, Tournament } from '../../engine';
 import { evaluateMatch } from '../../engine';
 import { useTranslation } from '../../i18n/useTranslation';
+import { localizeMatchLabel } from '../../i18n/translations';
 import { TeamBadge } from '../common/TeamBadge';
 import { MatchTimerBadge } from '../common/MatchTimerBadge';
 
@@ -13,18 +14,6 @@ interface BracketViewProps {
   onSelectMatch?: (matchId: string) => void;
   highlightedTeamId?: string | null;
   onToggleHighlightTeam?: (teamId: string) => void;
-}
-
-function localizeBracketLabel(label: string, lang: 'en' | 'de'): string {
-  if (lang !== 'de') return label;
-  return label
-    .replace(/^Quarterfinal\b/, 'Viertelfinale')
-    .replace(/^Semifinal\b/, 'Halbfinale')
-    .replace(/^Final\b/, 'Finale')
-    .replace(/^3rd Place\b/, 'Spiel um Platz 3')
-    .replace(/^Grand Final \(Reset\)/, 'Finale (Reset)')
-    .replace(/^Grand Final\b/, 'Finale')
-    .replace(/^Round of (\d+)/, 'Runde der letzten $1');
 }
 
 function BracketMatchCard({
@@ -74,9 +63,17 @@ function BracketMatchCard({
 
   return (
     <div
+      role={onSelectMatch ? 'button' : undefined}
+      tabIndex={onSelectMatch ? 0 : undefined}
       onClick={() => onSelectMatch?.(match.id)}
+      onKeyDown={(e) => {
+        if (onSelectMatch && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onSelectMatch(match.id);
+        }
+      }}
       className={`print-card w-[250px] shrink-0 rounded-xl border transition-all ${
-        onSelectMatch ? 'cursor-pointer hover:border-accent' : ''
+        onSelectMatch ? 'cursor-pointer hover:border-accent focus:outline-none focus:ring-2 focus:ring-accent' : ''
       } ${
         involvesHighlighted
           ? 'border-accent bg-surface shadow-md ring-2 ring-accent/50'
@@ -91,9 +88,12 @@ function BracketMatchCard({
                   : 'border-border bg-surface shadow-2xs'
       }`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px]">
+      <div
+        title={onSelectMatch ? t('clickDetailsTooltip') : undefined}
+        className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px]"
+      >
         <span className="font-bold text-fg-muted truncate">
-          {localizeBracketLabel(match.label, language)}
+          {localizeMatchLabel(match.label, language)}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {isLive && (
@@ -127,6 +127,7 @@ function BracketMatchCard({
 
       <div className="divide-y divide-border/50">
         <div
+          title={onToggleHighlightTeam && match.homeTeamId ? t('clickHighlightTooltip') : undefined}
           onClick={(e) => {
             if (onToggleHighlightTeam && match.homeTeamId) {
               e.stopPropagation();
@@ -166,6 +167,7 @@ function BracketMatchCard({
         </div>
 
         <div
+          title={onToggleHighlightTeam && match.awayTeamId ? t('clickHighlightTooltip') : undefined}
           onClick={(e) => {
             if (onToggleHighlightTeam && match.awayTeamId) {
               e.stopPropagation();
@@ -290,7 +292,7 @@ function BracketSectionColumns({
             <div key={round.roundIndex} className="flex flex-col">
               <div className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-fg-muted pr-9">
                 {round.matches.length === 1
-                  ? localizeBracketLabel(round.matches[0].label, language)
+                  ? localizeMatchLabel(round.matches[0].label, language)
                   : t('roundN', { n: rIdx + 1 })}
               </div>
 

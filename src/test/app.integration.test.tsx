@@ -316,5 +316,44 @@ describe('Tournament Organizer UI integration', () => {
     });
     expect(screen.getByText('Backed up')).toBeInTheDocument();
     view3.unmount();
+
+    // 5. Final polish checks: direct numeric input auto-set, Setup inline warning + swap banner, Projector pagination
+    const vbDirect = useTournamentStore.getState().createTournament({
+      name: 'Direct Input Test',
+      sportPresetId: 'volleyball',
+      fieldCount: 1,
+      teamNames: ['A', 'B', 'C', 'D'],
+    });
+    const dm0 = vbDirect.matches[0];
+    useTournamentStore.getState().startMatch(vbDirect.id, dm0.id, vbDirect.fields[0].id);
+    useTournamentStore.getState().updateMatchSets(vbDirect.id, dm0.id, [{ home: 25, away: 18 }]);
+    const dmUpdated = useTournamentStore
+      .getState()
+      .tournaments[vbDirect.id].matches.find((m) => m.id === dm0.id)!;
+    expect(dmUpdated.sets).toEqual([
+      { home: 25, away: 18 },
+      { home: 0, away: 0 },
+    ]);
+
+    // Setup timespan warning + Seeding swap banner
+    useTournamentStore.getState().updateTournamentMeta(vbDirect.id, {
+      timespan: { start: '2026-06-20T18:00', end: '2026-06-20T09:00' },
+    });
+    window.location.hash = `#/t/${vbDirect.id}/setup`;
+    const view4 = render(<App />);
+    expect(screen.getByText(/end date\/time is earlier/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /seeding & draw/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^1\. A$/i }));
+    expect(screen.getByText(/Selected: A/i)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByText(/Selected: A/i)).not.toBeInTheDocument();
+    view4.unmount();
+
+    // Projector 16-team pagination (Groups 1–2 of 4 -> Groups 3–4 of 4)
+    window.location.hash = `#/projector/${vb16.id}`;
+    const view5 = render(<App />);
+    expect(screen.getByText(/Groups 1–2 of 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tip: Enable Auto-Rotate/i)).toBeInTheDocument();
+    view5.unmount();
   });
 });

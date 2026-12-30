@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  ChevronLeft,
+  ChevronRight,
   Clock,
   GitBranch,
   LayoutDashboard,
@@ -16,7 +18,8 @@ import {
 import { useTournamentStore } from '../store/useTournamentStore';
 import { loadProjectorTheme, saveProjectorTheme } from '../store/storage';
 import { useTranslation } from '../i18n/useTranslation';
-import { computeTournamentAnalysis, evaluateMatch, type Match } from '../engine';
+import { localizeMatchLabel } from '../i18n/translations';
+import { computeTournamentAnalysis, evaluateMatch, type Match, type Phase } from '../engine';
 import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
@@ -56,6 +59,7 @@ export function ProjectorPage() {
     setProjectorTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const [layout, setLayout] = useState<ProjectorLayout>('split');
+  const [poolPageIndex, setPoolPageIndex] = useState(0);
   const [autoRotate, setAutoRotate] = useState(false);
   const [rotateSeconds, setRotateSeconds] = useState(15);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -89,16 +93,24 @@ export function ProjectorPage() {
     return list;
   }, [poolPhases.length, knockoutPhases.length]);
 
+  const firstPoolGroupCount = poolPhases[0]?.groups.length ?? 0;
+  const poolPageCount = Math.max(1, Math.ceil(firstPoolGroupCount / 2));
+
   useEffect(() => {
     if (!autoRotate || availableRotateLayouts.length <= 1) return;
     const timer = window.setInterval(() => {
       setLayout((current) => {
+        if (current === 'pools' && poolPageCount > 1 && poolPageIndex < poolPageCount - 1) {
+          setPoolPageIndex((p) => p + 1);
+          return 'pools';
+        }
+        setPoolPageIndex(0);
         const idx = availableRotateLayouts.indexOf(current);
         return availableRotateLayouts[(idx + 1) % availableRotateLayouts.length];
       });
     }, rotateSeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [autoRotate, rotateSeconds, availableRotateLayouts]);
+  }, [autoRotate, rotateSeconds, availableRotateLayouts, poolPageCount, poolPageIndex]);
 
   useEffect(() => {
     let timeoutId: number | undefined;
@@ -211,7 +223,7 @@ export function ProjectorPage() {
                   </div>
 
                   <div className="text-xs font-bold uppercase tracking-wider text-fg-muted">
-                    {phase.name} · {m.label}
+                    {phase.name} · {localizeMatchLabel(m.label, language)}
                   </div>
 
                   <div className="space-y-3">
@@ -279,7 +291,7 @@ export function ProjectorPage() {
               >
                 <div className="flex items-center justify-between text-xs font-bold text-fg-muted">
                   <span>
-                    {phase?.name} · {m.label}
+                    {phase?.name} · {localizeMatchLabel(m.label, language)}
                   </span>
                   <span className="tabular-nums text-accent">
                     {field?.name ? `${field.name} · ` : ''}
@@ -453,18 +465,59 @@ export function ProjectorPage() {
 
         {layout === 'pools' && (
           <div className="space-y-8">
-            {poolPhases.map((phase) => (
-              <div key={phase.id} className="space-y-4">
-                <h2 className="text-xl font-black tracking-tight text-fg">{phase.name}</h2>
-                <PoolGroupsView
-                  tournament={tournament}
-                  phase={phase}
-                  analysis={analysis}
-                  readOnly
-                  projectorMode
-                />
-              </div>
-            ))}
+            {poolPhases.map((phase) => {
+              const paged = phase.groups.length > 2;
+              const safePage = paged ? poolPageIndex % Math.ceil(phase.groups.length / 2) : 0;
+              const startIdx = safePage * 2;
+              const slicedPhase: Phase = paged
+                ? { ...phase, groups: phase.groups.slice(startIdx, startIdx + 2) }
+                : phase;
+              return (
+                <div key={phase.id} className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-black tracking-tight text-fg">{phase.name}</h2>
+                    {paged && (
+                      <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1 text-xs font-bold text-fg">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPoolPageIndex(
+                              (p) => (p - 1 + poolPageCount) % poolPageCount
+                            )
+                          }
+                          aria-label={t('ariaMoveUp')}
+                          className="rounded p-1 text-fg-muted hover:text-fg"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <span className="tabular-nums">
+                          {t('projectorSlideLabel', {
+                            start: startIdx + 1,
+                            end: Math.min(startIdx + 2, phase.groups.length),
+                            total: phase.groups.length,
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPoolPageIndex((p) => (p + 1) % poolPageCount)}
+                          aria-label={t('ariaMoveDown')}
+                          className="rounded p-1 text-fg-muted hover:text-fg"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <PoolGroupsView
+                    tournament={tournament}
+                    phase={slicedPhase}
+                    analysis={analysis}
+                    readOnly
+                    projectorMode
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -480,23 +533,79 @@ export function ProjectorPage() {
         )}
 
         {layout === 'split' && (
-          <div className="space-y-8">
-            {renderLiveAndUpcoming(false)}
-            {poolPhases.length > 0 && (
-              <div className="space-y-4 border-t border-border pt-6">
-                <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg-muted">
-                  {t('poolStandingsSuffix', { name: poolPhases[0].name })}
-                </h2>
-                <PoolGroupsView
-                  tournament={tournament}
-                  phase={poolPhases[0]}
-                  analysis={analysis}
-                  readOnly
-                  projectorMode
-                />
+          <div className="space-y-6">
+            {tournament.teams.length > 8 && !autoRotate && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-bold text-accent">
+                <span>{t('enableAutoRotateHint')}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoRotate(true);
+                    setLayout('live');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1 text-xs font-bold text-accent-fg"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {t('autoRotate')}
+                </button>
               </div>
             )}
-            {knockoutPhases.length > 0 && (
+            {renderLiveAndUpcoming(false)}
+            {poolPhases.length > 0 && (() => {
+              const p0 = poolPhases[0];
+              const paged = p0.groups.length > 2;
+              const safePage = paged ? poolPageIndex % Math.ceil(p0.groups.length / 2) : 0;
+              const startIdx = safePage * 2;
+              const sliced: Phase = paged
+                ? { ...p0, groups: p0.groups.slice(startIdx, startIdx + 2) }
+                : p0;
+              return (
+                <div className="space-y-4 border-t border-border pt-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg-muted">
+                      {t('poolStandingsSuffix', { name: p0.name })}
+                    </h2>
+                    {paged && (
+                      <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1 text-xs font-bold text-fg">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPoolPageIndex((p) => (p - 1 + poolPageCount) % poolPageCount)
+                          }
+                          aria-label={t('ariaMoveUp')}
+                          className="rounded p-1 text-fg-muted hover:text-fg"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <span className="tabular-nums">
+                          {t('projectorSlideLabel', {
+                            start: startIdx + 1,
+                            end: Math.min(startIdx + 2, p0.groups.length),
+                            total: p0.groups.length,
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPoolPageIndex((p) => (p + 1) % poolPageCount)}
+                          aria-label={t('ariaMoveDown')}
+                          className="rounded p-1 text-fg-muted hover:text-fg"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <PoolGroupsView
+                    tournament={tournament}
+                    phase={sliced}
+                    analysis={analysis}
+                    readOnly
+                    projectorMode
+                  />
+                </div>
+              );
+            })()}
+            {knockoutPhases.length > 0 && tournament.teams.length <= 8 && (
               <div className="space-y-4 border-t border-border pt-6">
                 <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg-muted">
                   {knockoutPhases[0].name}
