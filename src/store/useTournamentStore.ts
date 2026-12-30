@@ -26,8 +26,10 @@ import {
   deleteTournamentFromStorage,
   generateId,
   loadAllTournaments,
+  loadLanguage,
   loadTheme,
   parseImportedTournamentJson,
+  saveLanguage,
   saveTheme,
   saveTournament,
 } from './storage';
@@ -36,10 +38,13 @@ import { tabSync } from './tabSync';
 interface TournamentStoreState {
   tournaments: Record<string, Tournament>;
   theme: 'light' | 'dark';
+  language: 'en' | 'de';
 
-  // Theme
+  // Theme & Language
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
+  setLanguage: (language: 'en' | 'de') => void;
+  toggleLanguage: () => void;
 
   // Tournament CRUD
   createTournament: (params: {
@@ -187,6 +192,7 @@ function commitTournament(
 export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   tournaments: hydrateInitialTournaments(),
   theme: loadTheme(),
+  language: loadLanguage(),
 
   setTheme: (theme) => {
     saveTheme(theme);
@@ -197,6 +203,17 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   toggleTheme: () => {
     const next = get().theme === 'dark' ? 'light' : 'dark';
     get().setTheme(next);
+  },
+
+  setLanguage: (language) => {
+    saveLanguage(language);
+    tabSync.publish({ type: 'language-updated', language });
+    set({ language });
+  },
+
+  toggleLanguage: () => {
+    const next = get().language === 'de' ? 'en' : 'de';
+    get().setLanguage(next);
   },
 
   createTournament: (params) => {
@@ -841,6 +858,9 @@ if (typeof window !== 'undefined') {
     } else if (msg.type === 'theme-updated') {
       saveTheme(msg.theme);
       useTournamentStore.setState({ theme: msg.theme });
+    } else if (msg.type === 'language-updated') {
+      saveLanguage(msg.language);
+      useTournamentStore.setState({ language: msg.language });
     }
   });
 }

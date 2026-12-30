@@ -4,11 +4,14 @@ import { Award, CheckCircle2, Flame, Shield, TrendingUp, Trophy } from 'lucide-r
 import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { useTranslation } from '../i18n/useTranslation';
+import { translateStatLabel } from '../i18n/translations';
 import { computeTournamentAnalysis } from '../engine';
 
 export function AnalysisPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t, language } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
 
   const analysis = useMemo(
@@ -16,7 +19,7 @@ export function AnalysisPage() {
     [tournament]
   );
   const teamsById = useMemo(
-    () => new Map((tournament?.teams ?? []).map((t) => [t.id, t])),
+    () => new Map((tournament?.teams ?? []).map((tm) => [tm.id, tm])),
     [tournament?.teams]
   );
 
@@ -24,13 +27,13 @@ export function AnalysisPage() {
     return (
       <AppShell>
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-          <p className="text-fg-muted">Tournament not found.</p>
+          <p className="text-fg-muted">{t('notFound')}</p>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
           >
-            Back to Hub
+            {t('backToHub')}
           </button>
         </div>
       </AppShell>
@@ -47,10 +50,8 @@ export function AnalysisPage() {
     <AppShell tournament={tournament}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-fg">Analysis & Rankings</h1>
-          <p className="text-sm text-fg-muted">
-            Automatically updated after every match with live progress, overall rankings, pool standings, and team statistics.
-          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-fg">{t('analysisTitle')}</h1>
+          <p className="text-sm text-fg-muted">{t('analysisSubtitle')}</p>
         </div>
 
         {/* Tournament Progress Bar Card */}
@@ -58,7 +59,7 @@ export function AnalysisPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-accent" />
-              <h2 className="text-base font-bold text-fg">Tournament Progress</h2>
+              <h2 className="text-base font-bold text-fg">{t('tournamentProgress')}</h2>
             </div>
             <span className="font-mono text-lg font-extrabold tabular-nums text-accent">
               {analysis.progress.percentComplete}%
@@ -72,16 +73,18 @@ export function AnalysisPage() {
           </div>
           <div className="mt-3 flex flex-wrap gap-4 text-xs text-fg-muted tabular-nums">
             <span>
-              <strong className="text-fg">{analysis.progress.finished}</strong> finished
+              <strong className="text-fg">{analysis.progress.finished}</strong> {t('finishedStat')}
             </span>
             <span>
-              <strong className="text-live">{analysis.progress.running}</strong> running
+              <strong className="text-live">{analysis.progress.running}</strong> {t('runningStat')}
             </span>
             <span>
-              <strong className="text-upcoming">{analysis.progress.upcoming}</strong> upcoming
+              <strong className="text-upcoming">{analysis.progress.upcoming}</strong>{' '}
+              {t('upcomingStat')}
             </span>
             <span>
-              <strong className="text-fg">{analysis.progress.totalPlayable}</strong> total playable matches
+              <strong className="text-fg">{analysis.progress.totalPlayable}</strong>{' '}
+              {t('totalPlayableStat')}
             </span>
           </div>
         </div>
@@ -98,7 +101,7 @@ export function AnalysisPage() {
                   className="rounded-2xl border border-border bg-surface p-4 shadow-xs"
                 >
                   <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-fg-muted">
-                    <span>{stat.label}</span>
+                    <span>{translateStatLabel(language, stat.label)}</span>
                     <Icon className="h-4 w-4 text-accent" />
                   </div>
                   <div className="mt-2 flex items-center gap-2">
@@ -124,19 +127,19 @@ export function AnalysisPage() {
         <div className="rounded-2xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="flex items-center gap-2 border-b border-border bg-surface-elevated/60 px-5 py-3.5">
             <Award className="h-5 w-5 text-warning" />
-            <h2 className="text-base font-bold text-fg">Overall Tournament Ranking</h2>
+            <h2 className="text-base font-bold text-fg">{t('overallRanking')}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm tabular-nums">
               <thead>
                 <tr className="border-b border-border text-xs uppercase tracking-wider text-fg-muted">
-                  <th className="py-2.5 pl-5 pr-3">Rank</th>
-                  <th className="py-2.5 pr-3">Team</th>
-                  <th className="px-3 py-2.5">Status / Placement</th>
-                  <th className="px-2 py-2.5 text-center">P</th>
-                  <th className="px-2 py-2.5 text-center">W-T-L</th>
-                  <th className="px-2 py-2.5 text-center">Sets</th>
-                  <th className="py-2.5 pl-2 pr-5 text-right">Points +/-</th>
+                  <th className="py-2.5 pl-5 pr-3">{t('colRank')}</th>
+                  <th className="py-2.5 pr-3">{t('colTeam')}</th>
+                  <th className="px-3 py-2.5">{t('colStatusPlacement')}</th>
+                  <th className="px-2 py-2.5 text-center">{t('colPlayed')}</th>
+                  <th className="px-2 py-2.5 text-center">{t('colWTL')}</th>
+                  <th className="px-2 py-2.5 text-center">{t('colSets')}</th>
+                  <th className="py-2.5 pl-2 pr-5 text-right">{t('colPointsDiff')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -146,7 +149,13 @@ export function AnalysisPage() {
                   return (
                     <tr key={row.teamId} className="hover:bg-surface-elevated/50">
                       <td className="py-3 pl-5 pr-3 font-extrabold text-fg">
-                        {row.rank === 1 ? '🥇 1' : row.rank === 2 ? '🥈 2' : row.rank === 3 ? '🥉 3' : row.rank}
+                        {row.rank === 1
+                          ? '🥇 1'
+                          : row.rank === 2
+                            ? '🥈 2'
+                            : row.rank === 3
+                              ? '🥉 3'
+                              : row.rank}
                       </td>
                       <td className="py-3 pr-3">
                         <div className="flex items-center gap-2.5">
@@ -182,7 +191,9 @@ export function AnalysisPage() {
         {/* Pool Standings Breakdown */}
         {poolPhases.map((phase) => (
           <div key={phase.id} className="space-y-3">
-            <h2 className="text-base font-bold text-fg">{phase.name} — Standings</h2>
+            <h2 className="text-base font-bold text-fg">
+              {t('standingsHeading', { name: phase.name })}
+            </h2>
             <PoolGroupsView tournament={tournament} phase={phase} analysis={analysis} />
           </div>
         ))}

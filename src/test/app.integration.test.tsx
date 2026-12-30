@@ -7,7 +7,7 @@ describe('Tournament Organizer UI integration', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '#/';
-    useTournamentStore.setState({ tournaments: {}, theme: 'light' });
+    useTournamentStore.setState({ tournaments: {}, theme: 'light', language: 'en' });
   });
 
   it('loads the demo tournament and verifies Live Ops, Graphics, Analysis, Setup, and Projector View', () => {
@@ -105,5 +105,36 @@ describe('Tournament Organizer UI integration', () => {
     const fields = new Set(running.map((m) => m.fieldId));
     expect(startTimes.size).toBe(1);
     expect(fields.size).toBe(3);
+  });
+
+  it('switches cleanly between English and German across Hub, Live Ops, Graphics, and persists language', () => {
+    render(<App />);
+
+    expect(screen.getByText('Your Tournaments')).toBeInTheDocument();
+
+    // Switch to German
+    fireEvent.click(screen.getByRole('button', { name: 'DE' }));
+    expect(screen.getByText('Deine Turniere')).toBeInTheDocument();
+    expect(localStorage.getItem('to_v1_language')).toBe('de');
+    expect(document.documentElement.lang).toBe('de');
+
+    // Load Demo in German and inspect Graphics placeholders
+    fireEvent.click(screen.getByRole('button', { name: /live-demo laden/i }));
+    expect(screen.getByRole('heading', { name: 'Spielbetrieb' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('link', { name: /grafik/i })[0]);
+    expect(screen.getByRole('heading', { name: 'Turniergrafik' })).toBeInTheDocument();
+    expect(screen.getByText('Gruppe A')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /double-out playoffs/i }));
+    expect(screen.getByText('Gewinnerbaum')).toBeInTheDocument();
+    expect(screen.getByText('Verliererbaum')).toBeInTheDocument();
+    expect(screen.getByText('1. Gruppe A')).toBeInTheDocument();
+
+    // Switch back to English
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByRole('heading', { name: 'Tournament Graphics' })).toBeInTheDocument();
+    expect(screen.getByText('Winners Bracket')).toBeInTheDocument();
+    expect(screen.getByText('1st Group A')).toBeInTheDocument();
   });
 });

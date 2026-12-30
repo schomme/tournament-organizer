@@ -5,7 +5,8 @@ const CHANNEL_NAME = 'tournament-organizer-sync-v1';
 export type SyncMessage =
   | { type: 'tournament-updated'; tournament: Tournament }
   | { type: 'tournament-deleted'; tournamentId: string }
-  | { type: 'theme-updated'; theme: 'light' | 'dark' };
+  | { type: 'theme-updated'; theme: 'light' | 'dark' }
+  | { type: 'language-updated'; language: 'en' | 'de' };
 
 type Listener = (msg: SyncMessage) => void;
 
@@ -42,6 +43,8 @@ class TabSyncBus {
         this.listeners.forEach((fn) => fn({ type: 'tournament-deleted', tournamentId }));
       } else if (event.key === 'to_v1_theme' && (event.newValue === 'light' || event.newValue === 'dark')) {
         this.listeners.forEach((fn) => fn({ type: 'theme-updated', theme: event.newValue as 'light' | 'dark' }));
+      } else if (event.key === 'to_v1_language' && (event.newValue === 'en' || event.newValue === 'de')) {
+        this.listeners.forEach((fn) => fn({ type: 'language-updated', language: event.newValue as 'en' | 'de' }));
       }
     });
   }

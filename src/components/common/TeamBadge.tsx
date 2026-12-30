@@ -1,5 +1,6 @@
 import type { SlotSource, Team } from '../../engine';
-import { formatSlotLabel } from '../../engine';
+import { formatSlotLabelLocalized } from '../../i18n/translations';
+import { useTranslation } from '../../i18n/useTranslation';
 
 interface TeamBadgeProps {
   source: SlotSource;
@@ -18,8 +19,9 @@ export function TeamBadge({
   muted = false,
   size = 'md',
 }: TeamBadgeProps) {
+  const { language } = useTranslation();
   const team = resolvedTeamId ? teamsById.get(resolvedTeamId) : undefined;
-  const label = formatSlotLabel(source, teamsById, resolvedTeamId);
+  const label = formatSlotLabelLocalized(source, teamsById, language, resolvedTeamId);
   const isPlaceholder = !team;
   const isBye = source.kind === 'bye' && !team;
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTournamentStore } from '../../store/useTournamentStore';
 import { downloadTournamentJson } from '../../store/storage';
+import { useTranslation } from '../../i18n/useTranslation';
 import type { Tournament } from '../../engine';
 
 interface AppShellProps {
@@ -23,6 +24,7 @@ interface AppShellProps {
 
 export function AppShell({ tournament, children }: AppShellProps) {
   const navigate = useNavigate();
+  const { t, language, setLanguage } = useTranslation();
   const theme = useTournamentStore((s) => s.theme);
   const toggleTheme = useTournamentStore((s) => s.toggleTheme);
   const tournamentsMap = useTournamentStore((s) => s.tournaments);
@@ -38,10 +40,10 @@ export function AppShell({ tournament, children }: AppShellProps) {
 
   const navItems = tournament
     ? [
-        { to: `/t/${tournament.id}/live`, label: 'Live Ops', icon: PlayCircle },
-        { to: `/t/${tournament.id}/graphics`, label: 'Graphics', icon: GitBranch },
-        { to: `/t/${tournament.id}/analysis`, label: 'Analysis', icon: BarChart3 },
-        { to: `/t/${tournament.id}/setup`, label: 'Setup', icon: Settings2 },
+        { to: `/t/${tournament.id}/live`, label: t('navLive'), icon: PlayCircle },
+        { to: `/t/${tournament.id}/graphics`, label: t('navGraphics'), icon: GitBranch },
+        { to: `/t/${tournament.id}/analysis`, label: t('navAnalysis'), icon: BarChart3 },
+        { to: `/t/${tournament.id}/setup`, label: t('navSetup'), icon: Settings2 },
       ]
     : [];
 
@@ -58,17 +60,17 @@ export function AppShell({ tournament, children }: AppShellProps) {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg shadow-xs">
                 <Trophy className="h-4 w-4" />
               </div>
-              <span className="hidden sm:inline">Tournament Organizer</span>
+              <span className="hidden sm:inline">{t('appTitle')}</span>
             </Link>
 
             {tournament && (
               <>
                 <span className="text-fg-muted/50">/</span>
                 <select
-                  aria-label="Switch tournament"
+                  aria-label={t('switchTournament')}
                   value={tournament.id}
                   onChange={(e) => navigate(`/t/${e.target.value}/live`)}
-                  className="max-w-[180px] sm:max-w-[260px] truncate rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-sm font-semibold text-fg focus:border-accent focus:outline-none"
+                  className="max-w-[160px] sm:max-w-[240px] truncate rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-sm font-semibold text-fg focus:border-accent focus:outline-none"
                 >
                   {tournamentList.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -110,29 +112,59 @@ export function AppShell({ tournament, children }: AppShellProps) {
                   type="button"
                   onClick={openProjector}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-live/15 px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-live ring-1 ring-live/30 hover:bg-live/25 transition-colors"
-                  title="Open synced read-only Projector / TV View in a new tab"
+                  title={t('projectorTooltip')}
                 >
                   <Tv className="h-4 w-4" />
-                  <span className="hidden sm:inline">Projector</span>
+                  <span className="hidden sm:inline">{t('projector')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => downloadTournamentJson(tournament)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs sm:text-sm font-medium text-fg-muted hover:text-fg transition-colors"
-                  title="Export tournament as JSON backup"
+                  title={t('exportTooltip')}
                 >
                   <Download className="h-4 w-4" />
-                  <span className="hidden lg:inline">Export</span>
+                  <span className="hidden lg:inline">{t('export')}</span>
                 </button>
               </>
             )}
+
+            {/* EN / DE Language Switcher */}
+            <div
+              className="inline-flex items-center rounded-lg border border-border bg-surface-elevated p-0.5 text-xs font-bold"
+              role="group"
+              aria-label={t('switchLanguage')}
+            >
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`rounded-md px-2 py-1 transition-colors ${
+                  language === 'en'
+                    ? 'bg-accent text-accent-fg'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('de')}
+                className={`rounded-md px-2 py-1 transition-colors ${
+                  language === 'de'
+                    ? 'bg-accent text-accent-fg'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                DE
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={toggleTheme}
               className="rounded-lg border border-border bg-surface-elevated p-2 text-fg-muted hover:text-fg transition-colors"
-              aria-label="Toggle Light/Dark theme"
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label={t('toggleTheme')}
+              title={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -153,7 +185,7 @@ export function AppShell({ tournament, children }: AppShellProps) {
             className="flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-muted"
           >
             <Home className="h-4 w-4" />
-            Hub
+            {t('navHub')}
           </Link>
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink

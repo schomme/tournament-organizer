@@ -5,11 +5,14 @@ import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { BracketView } from '../components/graphics/BracketView';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { useTranslation } from '../i18n/useTranslation';
+import type { TranslationKey } from '../i18n/translations';
 import { computeTournamentAnalysis } from '../engine';
 
 export function GraphicsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
 
   const orderedPhases = useMemo(
@@ -30,13 +33,13 @@ export function GraphicsPage() {
     return (
       <AppShell>
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-          <p className="text-fg-muted">Tournament not found.</p>
+          <p className="text-fg-muted">{t('notFound')}</p>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
           >
-            Back to Hub
+            {t('backToHub')}
           </button>
         </div>
       </AppShell>
@@ -49,11 +52,9 @@ export function GraphicsPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-fg">
-              Tournament Graphics
+              {t('graphicsTitle')}
             </h1>
-            <p className="text-sm text-fg-muted">
-              Live pool groups, standings, and interactive play trees with real-time placeholders.
-            </p>
+            <p className="text-sm text-fg-muted">{t('graphicsSubtitle')}</p>
           </div>
           <button
             type="button"
@@ -61,7 +62,7 @@ export function GraphicsPage() {
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-fg hover:border-accent"
           >
             <PlayCircle className="h-4 w-4 text-live" />
-            Manage Live Matches
+            {t('manageLiveMatches')}
           </button>
         </div>
 
@@ -87,14 +88,13 @@ export function GraphicsPage() {
                 )}
                 {phase.name}
                 <span className="rounded-md bg-black/10 px-1.5 py-0.5 text-[10px] uppercase">
-                  {phase.type}
+                  {t(`phaseType_${phase.type}` as TranslationKey)}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Active Phase Visualization */}
         {activePhase && activePhase.type === 'pool' ? (
           <PoolGroupsView tournament={tournament} phase={activePhase} analysis={analysis} />
         ) : activePhase ? (

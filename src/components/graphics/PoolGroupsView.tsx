@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, Radio } from 'lucide-react';
 import type { Phase, StandingRow, Team, Tournament, TournamentAnalysis } from '../../engine';
 import { evaluateMatch } from '../../engine';
 import { useTournamentStore } from '../../store/useTournamentStore';
+import { useTranslation } from '../../i18n/useTranslation';
 import { TeamBadge } from '../common/TeamBadge';
 import { MatchTimerBadge } from '../common/MatchTimerBadge';
 
@@ -27,6 +28,7 @@ function ManualTieBreakResolver({
   rows: StandingRow[];
   teamsById: Map<string, Team>;
 }) {
+  const { t } = useTranslation();
   const setManualTieBreakOrder = useTournamentStore((s) => s.setManualTieBreakOrder);
   const tiedRows = rows.filter((r) => r.needsManualTieBreak);
   const [draftOrder, setDraftOrder] = useState<string[]>(() => rows.map((r) => r.teamId));
@@ -45,7 +47,7 @@ function ManualTieBreakResolver({
     <div className="mt-3 rounded-xl border border-warning/40 bg-warning/10 p-3">
       <div className="flex items-center gap-2 text-xs font-bold text-warning">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        Manual Tie-Break Required — Teams remain tied after automatic tie-breakers
+        {t('manualTieBreakTitle')}
       </div>
       <div className="mt-2 space-y-1.5">
         {draftOrder.map((teamId, idx) => {
@@ -64,7 +66,6 @@ function ManualTieBreakResolver({
                   onClick={() => move(idx, -1)}
                   disabled={idx === 0}
                   className="rounded p-1 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
-                  title="Move up"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -73,7 +74,6 @@ function ManualTieBreakResolver({
                   onClick={() => move(idx, 1)}
                   disabled={idx === draftOrder.length - 1}
                   className="rounded p-1 text-fg-muted hover:bg-surface-elevated hover:text-fg disabled:opacity-30"
-                  title="Move down"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -88,7 +88,7 @@ function ManualTieBreakResolver({
         className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-slate-950 hover:opacity-90"
       >
         <Check className="h-3.5 w-3.5" />
-        Apply Manual Tie-Break Order
+        {t('applyManualTieBreak')}
       </button>
     </div>
   );
@@ -101,8 +101,9 @@ export function PoolGroupsView({
   readOnly = false,
   projectorMode = false,
 }: PoolGroupsViewProps) {
+  const { t, language } = useTranslation();
   const teamsById = useMemo(
-    () => new Map(tournament.teams.map((t) => [t.id, t])),
+    () => new Map(tournament.teams.map((tm) => [tm.id, tm])),
     [tournament.teams]
   );
   const fieldsById = useMemo(
@@ -135,6 +136,8 @@ export function PoolGroupsView({
           const finishedCount = matches.filter(
             (m) => m.status === 'finished' || m.status === 'forfeit'
           ).length;
+          const displayGroupName =
+            language === 'de' ? group.name.replace(/^Group\b/, 'Gruppe') : group.name;
 
           return (
             <div
@@ -145,16 +148,16 @@ export function PoolGroupsView({
               <div className="flex items-center justify-between border-b border-border bg-surface-elevated/60 px-4 py-3">
                 <div className="flex items-center gap-2">
                   <h3 className={projectorMode ? 'text-lg font-extrabold text-fg' : 'text-base font-bold text-fg'}>
-                    {group.name}
+                    {displayGroupName}
                   </h3>
                   <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-fg-muted border border-border tabular-nums">
-                    {finishedCount}/{matches.length} done
+                    {t('doneCount', { done: finishedCount, total: matches.length })}
                   </span>
                 </div>
                 {runningCount > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-live/15 px-2.5 py-0.5 text-xs font-bold text-live">
                     <span className="h-2 w-2 rounded-full bg-live animate-live-dot" />
-                    {runningCount} Live
+                    {t('liveCount', { count: runningCount })}
                   </span>
                 )}
               </div>
@@ -165,14 +168,16 @@ export function PoolGroupsView({
                   <thead>
                     <tr className="border-b border-border text-[11px] uppercase tracking-wider text-fg-muted">
                       <th className="py-2 pl-4 pr-2">#</th>
-                      <th className="py-2 pr-2">Team</th>
-                      <th className="px-2 py-2 text-center">P</th>
-                      <th className="px-1.5 py-2 text-center">W</th>
-                      {phase.rules.allowTie && <th className="px-1.5 py-2 text-center">T</th>}
-                      <th className="px-1.5 py-2 text-center">L</th>
-                      {showSets && <th className="px-2 py-2 text-center">Sets</th>}
-                      <th className="px-2 py-2 text-center">+/-</th>
-                      <th className="py-2 pl-2 pr-4 text-right">Pts</th>
+                      <th className="py-2 pr-2">{t('colTeam')}</th>
+                      <th className="px-2 py-2 text-center">{t('colPlayed')}</th>
+                      <th className="px-1.5 py-2 text-center">{t('colWins')}</th>
+                      {phase.rules.allowTie && (
+                        <th className="px-1.5 py-2 text-center">{t('colTies')}</th>
+                      )}
+                      <th className="px-1.5 py-2 text-center">{t('colLosses')}</th>
+                      {showSets && <th className="px-2 py-2 text-center">{t('colSets')}</th>}
+                      <th className="px-2 py-2 text-center">{t('colDiff')}</th>
+                      <th className="py-2 pl-2 pr-4 text-right">{t('colPts')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60 tabular-nums">
@@ -182,9 +187,7 @@ export function PoolGroupsView({
                       return (
                         <tr
                           key={row.teamId}
-                          className={`${
-                            isAdvancing ? 'bg-live/5' : ''
-                          } hover:bg-surface-elevated/60`}
+                          className={`${isAdvancing ? 'bg-live/5' : ''} hover:bg-surface-elevated/60`}
                         >
                           <td className="relative py-2.5 pl-4 pr-2 font-bold text-fg-muted">
                             {isAdvancing && (
@@ -192,9 +195,7 @@ export function PoolGroupsView({
                             )}
                             {row.rank}
                             {row.needsManualTieBreak && (
-                              <span className="ml-1 text-warning" title="Tied — needs manual tie-break">
-                                *
-                              </span>
+                              <span className="ml-1 text-warning">*</span>
                             )}
                           </td>
                           <td className="py-2.5 pr-2">
@@ -231,7 +232,7 @@ export function PoolGroupsView({
                     {rows.length === 0 && (
                       <tr>
                         <td colSpan={9} className="py-6 text-center text-fg-muted italic">
-                          Waiting for teams from upstream phase...
+                          {t('waitingUpstreamTeams')}
                         </td>
                       </tr>
                     )}
@@ -239,7 +240,6 @@ export function PoolGroupsView({
                 </table>
               </div>
 
-              {/* Manual Tie-Break Resolver */}
               {!readOnly && rows.some((r) => r.needsManualTieBreak) && (
                 <div className="px-4 pb-3">
                   <ManualTieBreakResolver
@@ -252,11 +252,10 @@ export function PoolGroupsView({
                 </div>
               )}
 
-              {/* Compact Group Matches Strip */}
               {!projectorMode && matches.length > 0 && (
                 <div className="border-t border-border bg-surface-elevated/40 px-4 py-3">
                   <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
-                    Group Matches
+                    {t('groupMatchesTitle')}
                   </div>
                   <div className="grid gap-1.5 sm:grid-cols-2">
                     {matches.map((m) => {
@@ -311,7 +310,7 @@ export function PoolGroupsView({
                             <div className="flex flex-col items-end gap-1 shrink-0">
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-live">
                                 <Radio className="h-3 w-3 animate-live-dot" />
-                                {field?.name ?? 'LIVE'}
+                                {field?.name ?? t('badgeLive')}
                               </span>
                               <MatchTimerBadge timer={m.timer} rules={phase.rules} />
                             </div>
@@ -327,22 +326,20 @@ export function PoolGroupsView({
         })}
       </div>
 
-      {/* Cross-group Best Next-Placed Table */}
       {phase.poolConfig && phase.poolConfig.advanceBestNextCount > 0 && crossGroupBest.length > 0 && (
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-xs">
           <h3 className="text-sm font-bold text-fg">
-            Best Next-Placed Teams Across Groups (Top {phase.poolConfig.advanceBestNextCount}{' '}
-            Advance)
+            {t('bestNextPlacedTitle', { count: phase.poolConfig.advanceBestNextCount })}
           </h3>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-xs tabular-nums">
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase text-fg-muted">
                   <th className="py-1.5 pr-2">#</th>
-                  <th className="py-1.5 pr-2">Team</th>
-                  <th className="px-2 py-1.5 text-center">P</th>
-                  <th className="px-2 py-1.5 text-center">Pts</th>
-                  <th className="px-2 py-1.5 text-center">+/-</th>
+                  <th className="py-1.5 pr-2">{t('colTeam')}</th>
+                  <th className="px-2 py-1.5 text-center">{t('colPlayed')}</th>
+                  <th className="px-2 py-1.5 text-center">{t('colPts')}</th>
+                  <th className="px-2 py-1.5 text-center">{t('colDiff')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useTranslation } from '../../i18n/useTranslation';
 
 interface ModalProps {
   open: boolean;
@@ -16,6 +17,7 @@ export function Modal({
   children,
   maxWidthClass = 'max-w-lg',
 }: ModalProps) {
+  const { t } = useTranslation();
   if (!open) return null;
 
   return (
@@ -33,7 +35,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
-            aria-label="Close modal"
+            aria-label={t('closeModal')}
           >
             <X className="h-5 w-5" />
           </button>

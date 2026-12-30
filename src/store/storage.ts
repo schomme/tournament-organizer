@@ -10,6 +10,28 @@ import {
 const INDEX_KEY = 'to_v1_index';
 const TOURNAMENT_PREFIX = 'to_v1_tournament_';
 const THEME_KEY = 'to_v1_theme';
+const LANGUAGE_KEY = 'to_v1_language';
+
+export function loadLanguage(): 'en' | 'de' {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (saved === 'en' || saved === 'de') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'en';
+}
+
+export function saveLanguage(lang: 'en' | 'de'): void {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, lang);
+  } catch {
+    // ignore
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lang;
+  }
+}
 
 export interface TournamentIndexEntry {
   id: string;

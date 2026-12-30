@@ -14,6 +14,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { useTranslation } from '../i18n/useTranslation';
 import { computeTournamentAnalysis, evaluateMatch, type Match } from '../engine';
 import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
@@ -24,6 +25,7 @@ type ProjectorLayout = 'split' | 'live' | 'pools' | 'bracket';
 
 export function ProjectorPage() {
   const { id } = useParams<{ id: string }>();
+  const { t, language, setLanguage } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
   const theme = useTournamentStore((s) => s.theme);
   const toggleTheme = useTournamentStore((s) => s.toggleTheme);
@@ -62,7 +64,6 @@ export function ProjectorPage() {
     return list;
   }, [poolPhases.length, knockoutPhases.length]);
 
-  // Auto-rotate cycle
   useEffect(() => {
     if (!autoRotate || availableRotateLayouts.length <= 1) return;
     const timer = window.setInterval(() => {
@@ -74,7 +75,6 @@ export function ProjectorPage() {
     return () => window.clearInterval(timer);
   }, [autoRotate, rotateSeconds, availableRotateLayouts]);
 
-  // Auto-hide controls in fullscreen after mouse idle
   useEffect(() => {
     let timeoutId: number | undefined;
     const show = () => {
@@ -93,7 +93,6 @@ export function ProjectorPage() {
     };
   }, [isFullscreen]);
 
-  // Sync fullscreen state with browser
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
@@ -113,7 +112,7 @@ export function ProjectorPage() {
   };
 
   const teamsById = useMemo(
-    () => new Map((tournament?.teams ?? []).map((t) => [t.id, t])),
+    () => new Map((tournament?.teams ?? []).map((tm) => [tm.id, tm])),
     [tournament?.teams]
   );
   const phasesById = useMemo(
@@ -133,15 +132,13 @@ export function ProjectorPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-bg p-8 text-center text-fg">
         <Trophy className="h-12 w-12 text-accent" />
-        <h1 className="mt-4 text-2xl font-bold">Tournament not found</h1>
-        <p className="mt-2 text-sm text-fg-muted">
-          Open this projector view from the same browser where the tournament is stored.
-        </p>
+        <h1 className="mt-4 text-2xl font-bold">{t('notFound')}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t('projectorNotFoundHint')}</p>
         <Link
           to="/"
           className="mt-6 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-accent-fg"
         >
-          Go to Tournament Hub
+          {t('goToHub')}
         </Link>
       </div>
     );
@@ -155,21 +152,20 @@ export function ProjectorPage() {
 
   const renderLiveAndUpcoming = (compact = false) => (
     <div className={`grid gap-6 ${compact ? 'grid-cols-1' : 'lg:grid-cols-3'}`}>
-      {/* Running Matches */}
       <div className={compact ? 'space-y-4' : 'lg:col-span-2 space-y-4'}>
         <div className="flex items-center gap-2.5">
           <span className="h-3 w-3 rounded-full bg-live animate-live-dot" />
           <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg">
-            Now Playing ({runningMatches.length})
+            {t('nowPlaying', { count: runningMatches.length })}
           </h2>
         </div>
 
         {runningMatches.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center text-lg text-fg-muted">
-            No matches currently on court
+            {t('noMatchesOnCourt')}
           </div>
         ) : (
-          <div className={`grid gap-4 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2'}`}>
+          <div className="grid gap-4 sm:grid-cols-2">
             {runningMatches.map((m) => {
               const phase = phasesById.get(m.phaseId);
               if (!phase) return null;
@@ -184,7 +180,7 @@ export function ProjectorPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
                       <Radio className="h-3.5 w-3.5 animate-live-dot" />
-                      {field?.name ?? 'LIVE'}
+                      {field?.name ?? t('badgeLive')}
                     </span>
                     <MatchTimerBadge timer={m.timer} rules={phase.rules} large />
                   </div>
@@ -239,11 +235,12 @@ export function ProjectorPage() {
         )}
       </div>
 
-      {/* Up Next */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <Clock className="h-5 w-5 text-upcoming" />
-          <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg">Up Next</h2>
+          <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg">
+            {t('upNext')}
+          </h2>
         </div>
 
         <div className="space-y-2.5">
@@ -261,7 +258,7 @@ export function ProjectorPage() {
                   </span>
                   <span className="tabular-nums text-accent">
                     {field?.name ? `${field.name} · ` : ''}
-                    {m.computedScheduledTime?.slice(11, 16) ?? 'Queued'}
+                    {m.computedScheduledTime?.slice(11, 16) ?? t('queued')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -270,7 +267,7 @@ export function ProjectorPage() {
                     resolvedTeamId={m.homeTeamId}
                     teamsById={teamsById}
                   />
-                  <span className="text-xs font-bold text-fg-muted">vs</span>
+                  <span className="text-xs font-bold text-fg-muted">{t('vs')}</span>
                   <TeamBadge
                     source={m.awaySource}
                     resolvedTeamId={m.awayTeamId}
@@ -282,7 +279,7 @@ export function ProjectorPage() {
           })}
           {upNextMatches.length === 0 && (
             <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-fg-muted">
-              No upcoming matches queued.
+              {t('noUpcomingQueued')}
             </div>
           )}
         </div>
@@ -292,7 +289,6 @@ export function ProjectorPage() {
 
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
-      {/* Auto-hiding Broadcast Header / Control Bar */}
       <header
         className={`sticky top-0 z-30 border-b border-border bg-surface/95 px-6 py-3 backdrop-blur-md transition-opacity duration-300 ${
           controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -308,31 +304,33 @@ export function ProjectorPage() {
                 {tournament.name}
               </h1>
               <div className="flex items-center gap-3 text-xs text-fg-muted tabular-nums">
-                <span>{analysis.progress.percentComplete}% complete</span>
+                <span>{t('completePct', { pct: analysis.progress.percentComplete })}</span>
                 <span>·</span>
                 <span>
-                  {analysis.progress.finished}/{analysis.progress.totalPlayable} matches
+                  {t('matchesShort', {
+                    done: analysis.progress.finished,
+                    total: analysis.progress.totalPlayable,
+                  })}
                 </span>
                 <span className="inline-flex items-center gap-1 text-live font-bold">
                   <span className="h-2 w-2 rounded-full bg-live animate-live-dot" />
-                  Synced Live
+                  {t('syncedLive')}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Layout Selector */}
             <div className="flex items-center rounded-xl border border-border bg-surface-elevated p-1">
               {(
                 [
-                  { id: 'split', label: 'Split', icon: LayoutDashboard },
-                  { id: 'live', label: 'Live & Next', icon: Radio },
+                  { id: 'split', label: t('layoutSplit'), icon: LayoutDashboard },
+                  { id: 'live', label: t('layoutLive'), icon: Radio },
                   ...(poolPhases.length > 0
-                    ? [{ id: 'pools' as const, label: 'Pools', icon: LayoutGrid }]
+                    ? [{ id: 'pools' as const, label: t('layoutPools'), icon: LayoutGrid }]
                     : []),
                   ...(knockoutPhases.length > 0
-                    ? [{ id: 'bracket' as const, label: 'Play Tree', icon: GitBranch }]
+                    ? [{ id: 'bracket' as const, label: t('layoutBracket'), icon: GitBranch }]
                     : []),
                 ] as const
               ).map(({ id: lId, label, icon: Icon }) => (
@@ -341,9 +339,7 @@ export function ProjectorPage() {
                   type="button"
                   onClick={() => setLayout(lId)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                    layout === lId
-                      ? 'bg-accent text-accent-fg'
-                      : 'text-fg-muted hover:text-fg'
+                    layout === lId ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -352,7 +348,6 @@ export function ProjectorPage() {
               ))}
             </div>
 
-            {/* Auto-Rotate */}
             <div className="flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-2.5 py-1">
               <button
                 type="button"
@@ -362,10 +357,9 @@ export function ProjectorPage() {
                 }`}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${autoRotate ? 'animate-spin' : ''}`} />
-                Auto-Rotate
+                {t('autoRotate')}
               </button>
               <select
-                aria-label="Auto-rotate interval"
                 value={rotateSeconds}
                 onChange={(e) => setRotateSeconds(Number(e.target.value))}
                 className="bg-transparent text-xs font-bold text-fg focus:outline-none"
@@ -377,12 +371,33 @@ export function ProjectorPage() {
               </select>
             </div>
 
-            {/* Theme & Fullscreen */}
+            {/* EN / DE Switcher */}
+            <div className="inline-flex items-center rounded-xl border border-border bg-surface-elevated p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`rounded-lg px-2 py-1 ${
+                  language === 'en' ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('de')}
+                className={`rounded-lg px-2 py-1 ${
+                  language === 'de' ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                DE
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}
               className="rounded-xl border border-border bg-surface-elevated p-2 text-fg-muted hover:text-fg"
-              title="Toggle theme"
+              title={t('toggleTheme')}
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -392,13 +407,12 @@ export function ProjectorPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-accent-fg"
             >
               {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-              {isFullscreen ? 'Exit' : 'Fullscreen'}
+              {isFullscreen ? t('exitFullscreen') : t('fullscreen')}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Broadcast Canvas */}
       <main className="mx-auto w-full max-w-[1600px] flex-1 p-6 space-y-8">
         {layout === 'live' && renderLiveAndUpcoming(false)}
 
@@ -436,7 +450,7 @@ export function ProjectorPage() {
             {poolPhases.length > 0 && (
               <div className="space-y-4 border-t border-border pt-6">
                 <h2 className="text-lg font-extrabold uppercase tracking-wider text-fg-muted">
-                  {poolPhases[0].name} Standings
+                  {t('poolStandingsSuffix', { name: poolPhases[0].name })}
                 </h2>
                 <PoolGroupsView
                   tournament={tournament}

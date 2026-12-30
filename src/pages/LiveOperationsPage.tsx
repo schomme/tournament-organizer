@@ -21,6 +21,7 @@ import { Modal } from '../components/common/Modal';
 import { TeamBadge } from '../components/common/TeamBadge';
 import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { useTranslation } from '../i18n/useTranslation';
 import {
   evaluateMatch,
   getDownstreamImpact,
@@ -46,6 +47,7 @@ function LiveMatchCard({
   teamsById: Map<string, { id: string; name: string; color: string; shortTag?: string; players: string[] }>;
   fieldName: string;
 }) {
+  const { t } = useTranslation();
   const incrementSetScore = useTournamentStore((s) => s.incrementSetScore);
   const updateMatchSets = useTournamentStore((s) => s.updateMatchSets);
   const setMatchTiebreak = useTournamentStore((s) => s.setMatchTiebreak);
@@ -90,7 +92,7 @@ function LiveMatchCard({
             type="button"
             onClick={() => toggleMatchTimer(tournamentId, match.id)}
             className="rounded-lg border border-border bg-surface p-1 text-fg-muted hover:text-fg"
-            title={match.timer.startedAt ? 'Pause timer' : 'Resume timer'}
+            title={match.timer.startedAt ? t('pauseTimer') : t('resumeTimer')}
           >
             {match.timer.startedAt ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           </button>
@@ -98,7 +100,7 @@ function LiveMatchCard({
             type="button"
             onClick={() => resetMatchTimer(tournamentId, match.id)}
             className="rounded-lg border border-border bg-surface p-1 text-fg-muted hover:text-fg"
-            title="Reset timer"
+            title={t('resetTimer')}
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -140,7 +142,6 @@ function LiveMatchCard({
               key={idx}
               className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2"
             >
-              {/* Home controls */}
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -173,10 +174,9 @@ function LiveMatchCard({
               </div>
 
               <span className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">
-                {phase.rules.bestOfSets > 1 ? `Set ${idx + 1}` : 'Score'}
+                {phase.rules.bestOfSets > 1 ? t('setN', { n: idx + 1 }) : t('scoreLabel')}
               </span>
 
-              {/* Away controls */}
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -213,9 +213,9 @@ function LiveMatchCard({
           {phase.rules.bestOfSets > 1 && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-fg-muted">
-                Best of {phase.rules.bestOfSets} ·{' '}
+                {t('bestOfKSets', { k: phase.rules.bestOfSets })} ·{' '}
                 {phase.rules.mode === 'points'
-                  ? `to ${phase.rules.targetPoints}${phase.rules.winByTwo ? ' (win by 2)' : ''}`
+                  ? `${phase.rules.targetPoints} ${phase.rules.winByTwo ? `(${t('winByTwo')})` : ''}`
                   : `${phase.rules.durationMinutes} min`}
               </span>
               <div className="flex gap-2">
@@ -225,7 +225,7 @@ function LiveMatchCard({
                     onClick={() => updateMatchSets(tournamentId, match.id, sets.slice(0, -1))}
                     className="font-semibold text-fg-muted hover:text-danger"
                   >
-                    Remove Set
+                    {t('removeSet')}
                   </button>
                 )}
                 {canAddSet && (
@@ -236,7 +236,7 @@ function LiveMatchCard({
                     }
                     className="font-semibold text-accent hover:underline"
                   >
-                    + Add Set {sets.length + 1}
+                    {t('addSetN', { n: sets.length + 1 })}
                   </button>
                 )}
               </div>
@@ -244,16 +244,14 @@ function LiveMatchCard({
           )}
         </div>
 
-        {/* Overtime / Tiebreak input when needed */}
+        {/* Overtime / Tiebreak */}
         {(evalRes.needsTiebreak || match.tiebreak) && (
           <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 space-y-2">
-            <div className="text-xs font-bold text-warning">
-              Overtime / Tiebreak Score (Required to break tie)
-            </div>
+            <div className="text-xs font-bold text-warning">{t('overtimeTiebreakRequired')}</div>
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                value={match.tiebreak?.label ?? 'OT / Penalties'}
+                value={match.tiebreak?.label ?? 'OT / Tiebreak'}
                 onChange={(e) =>
                   setMatchTiebreak(tournamentId, match.id, {
                     home: match.tiebreak?.home ?? 0,
@@ -262,7 +260,6 @@ function LiveMatchCard({
                   })
                 }
                 className="w-28 rounded-lg border border-border bg-surface px-2 py-1 text-xs text-fg"
-                placeholder="Label"
               />
               <input
                 type="number"
@@ -272,7 +269,7 @@ function LiveMatchCard({
                   setMatchTiebreak(tournamentId, match.id, {
                     home: Math.max(0, Number(e.target.value) || 0),
                     away: match.tiebreak?.away ?? 0,
-                    label: match.tiebreak?.label ?? 'OT / Penalties',
+                    label: match.tiebreak?.label ?? 'OT / Tiebreak',
                   })
                 }
                 className="w-14 rounded-lg border border-border bg-surface py-1 text-center font-mono text-sm font-bold text-fg"
@@ -286,7 +283,7 @@ function LiveMatchCard({
                   setMatchTiebreak(tournamentId, match.id, {
                     home: match.tiebreak?.home ?? 0,
                     away: Math.max(0, Number(e.target.value) || 0),
-                    label: match.tiebreak?.label ?? 'OT / Penalties',
+                    label: match.tiebreak?.label ?? 'OT / Tiebreak',
                   })
                 }
                 className="w-14 rounded-lg border border-border bg-surface py-1 text-center font-mono text-sm font-bold text-fg"
@@ -301,10 +298,9 @@ function LiveMatchCard({
           </div>
         )}
 
-        {/* Forfeit inline chooser */}
         {showForfeit && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 p-2.5 text-xs">
-            <span className="font-bold text-warning">Award Forfeit Win To:</span>
+            <span className="font-bold text-warning">{t('awardForfeitTo')}</span>
             <div className="flex gap-1.5">
               <button
                 type="button"
@@ -314,7 +310,7 @@ function LiveMatchCard({
                 }}
                 className="rounded-lg bg-surface px-2.5 py-1 font-semibold text-fg border border-border hover:border-accent"
               >
-                {match.homeTeamId ? teamsById.get(match.homeTeamId)?.name : 'Home'}
+                {match.homeTeamId ? teamsById.get(match.homeTeamId)?.name : t('homeWins')}
               </button>
               <button
                 type="button"
@@ -324,14 +320,14 @@ function LiveMatchCard({
                 }}
                 className="rounded-lg bg-surface px-2.5 py-1 font-semibold text-fg border border-border hover:border-accent"
               >
-                {match.awayTeamId ? teamsById.get(match.awayTeamId)?.name : 'Away'}
+                {match.awayTeamId ? teamsById.get(match.awayTeamId)?.name : t('awayWins')}
               </button>
               <button
                 type="button"
                 onClick={() => setShowForfeit(false)}
                 className="px-2 py-1 text-fg-muted hover:text-fg"
               >
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </div>
@@ -346,7 +342,7 @@ function LiveMatchCard({
               className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-fg"
             >
               <Square className="h-3 w-3" />
-              Return to Queue
+              {t('returnToQueue')}
             </button>
             <button
               type="button"
@@ -354,7 +350,7 @@ function LiveMatchCard({
               className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-warning"
             >
               <Flag className="h-3 w-3" />
-              Forfeit
+              {t('forfeitBtn')}
             </button>
           </div>
           <button
@@ -363,7 +359,7 @@ function LiveMatchCard({
             className="inline-flex items-center gap-1.5 rounded-xl bg-live px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-90"
           >
             <CheckCircle2 className="h-4 w-4" />
-            Finish Match
+            {t('finishMatch')}
           </button>
         </div>
       </div>
@@ -374,6 +370,7 @@ function LiveMatchCard({
 export function LiveOperationsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
   const startMatch = useTournamentStore((s) => s.startMatch);
   const startNextBatch = useTournamentStore((s) => s.startNextBatch);
@@ -391,7 +388,7 @@ export function LiveOperationsPage() {
   const [editError, setEditError] = useState<string | null>(null);
 
   const teamsById = useMemo(
-    () => new Map((tournament?.teams ?? []).map((t) => [t.id, t])),
+    () => new Map((tournament?.teams ?? []).map((tm) => [tm.id, tm])),
     [tournament?.teams]
   );
   const phasesById = useMemo(
@@ -407,13 +404,13 @@ export function LiveOperationsPage() {
     return (
       <AppShell>
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-          <p className="text-fg-muted">Tournament not found.</p>
+          <p className="text-fg-muted">{t('notFound')}</p>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
           >
-            Back to Hub
+            {t('backToHub')}
           </button>
         </div>
       </AppShell>
@@ -477,28 +474,41 @@ export function LiveOperationsPage() {
     setEditingMatchId(null);
   };
 
+  const batchButtonLabel = (longSync: boolean) => {
+    const base =
+      batchToStart.length === 1
+        ? t('startNextMatchSingle')
+        : t('startNextMatches', { count: batchToStart.length });
+    if (isBatchTimed && batchToStart.length > 1) {
+      return `${base} ${longSync ? t('syncedTimerSuffix') : t('syncedShortSuffix')}`;
+    }
+    return base;
+  };
+
   return (
     <AppShell tournament={tournament}>
       <div className="space-y-8">
         {/* Header Summary */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-fg">Live Operations</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-fg">{t('liveOpsTitle')}</h1>
             <p className="text-sm text-fg-muted">
-              Running {runningMatches.length} of {parallelLimit} max parallel match
-              {parallelLimit !== 1 ? 'es' : ''} across {tournament.fields.length} field
-              {tournament.fields.length !== 1 ? 's' : ''}.
+              {t('liveOpsSummary', {
+                running: runningMatches.length,
+                limit: parallelLimit,
+                fields: tournament.fields.length,
+              })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
             <span className="rounded-full bg-live/15 px-3 py-1 text-live">
-              {runningMatches.length} Running
+              {t('runningPill', { count: runningMatches.length })}
             </span>
             <span className="rounded-full bg-upcoming/15 px-3 py-1 text-upcoming">
-              {upcomingQueue.length} Upcoming
+              {t('upcomingPill', { count: upcomingQueue.length })}
             </span>
             <span className="rounded-full bg-surface-elevated px-3 py-1 text-fg-muted border border-border">
-              {completedMatches.length} Finished
+              {t('finishedPill', { count: completedMatches.length })}
             </span>
           </div>
         </div>
@@ -507,7 +517,7 @@ export function LiveOperationsPage() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-              Currently Running
+              {t('currentlyRunning')}
             </h2>
             {runningMatches.length >= 2 && (
               <div className="flex items-center gap-1.5">
@@ -518,7 +528,7 @@ export function LiveOperationsPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-fg-muted hover:border-accent hover:text-fg"
                   >
                     <Pause className="h-3.5 w-3.5" />
-                    Pause All Timers
+                    {t('pauseAllTimers')}
                   </button>
                 )}
                 {anyRunningTimerPaused && (
@@ -528,7 +538,7 @@ export function LiveOperationsPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-live hover:border-live"
                   >
                     <Play className="h-3.5 w-3.5" />
-                    Resume All Timers
+                    {t('resumeAllTimers')}
                   </button>
                 )}
               </div>
@@ -536,9 +546,7 @@ export function LiveOperationsPage() {
           </div>
           {runningMatches.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-surface p-6 text-center space-y-3">
-              <p className="text-sm text-fg-muted">
-                No matches are currently running. Start the next wave across your available fields or pick a match from the queue below.
-              </p>
+              <p className="text-sm text-fg-muted">{t('noRunningMatches')}</p>
               {batchToStart.length > 0 && (
                 <button
                   type="button"
@@ -551,8 +559,7 @@ export function LiveOperationsPage() {
                   className="inline-flex items-center gap-2 rounded-xl bg-live px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:opacity-90"
                 >
                   <Play className="h-4 w-4" />
-                  Start Next {batchToStart.length} Match{batchToStart.length !== 1 ? 'es' : ''}
-                  {isBatchTimed && batchToStart.length > 1 ? ' (Synced Timer)' : ''}
+                  {batchButtonLabel(true)}
                 </button>
               )}
             </div>
@@ -569,7 +576,7 @@ export function LiveOperationsPage() {
                     match={m}
                     phase={phase}
                     teamsById={teamsById}
-                    fieldName={field?.name ?? 'Unassigned Field'}
+                    fieldName={field?.name ?? t('unassignedField')}
                   />
                 );
               })}
@@ -581,7 +588,7 @@ export function LiveOperationsPage() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-              Up Next Queue ({upcomingQueue.length})
+              {t('upNextQueue', { count: upcomingQueue.length })}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {canStartMore && batchToStart.length > 0 && (
@@ -594,16 +601,14 @@ export function LiveOperationsPage() {
                     )
                   }
                   className="inline-flex items-center gap-1.5 rounded-xl bg-live px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-90"
-                  title="Start the next wave of non-conflicting matches across all available fields with a synchronized timer"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  Start Next {batchToStart.length} Match{batchToStart.length !== 1 ? 'es' : ''}
-                  {isBatchTimed && batchToStart.length > 1 ? ' (Synced)' : ''}
+                  {batchButtonLabel(false)}
                 </button>
               )}
               {!canStartMore && (
                 <span className="text-xs font-semibold text-warning">
-                  Parallel match cap reached ({parallelLimit}/{parallelLimit}) — finish a match to start another
+                  {t('parallelCapReached', { limit: parallelLimit })}
                 </span>
               )}
             </div>
@@ -611,7 +616,7 @@ export function LiveOperationsPage() {
 
           {upcomingQueue.length === 0 ? (
             <div className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-fg-muted">
-              All scheduled matches are either running or finished!
+              {t('allScheduledDone')}
             </div>
           ) : (
             <div className="space-y-2">
@@ -640,7 +645,7 @@ export function LiveOperationsPage() {
                           type="button"
                           onClick={() => moveMatchInQueue(tournament.id, m.id, 'up')}
                           className="rounded p-0.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
-                          title="Move earlier in queue"
+                          title={t('moveEarlier')}
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -648,7 +653,7 @@ export function LiveOperationsPage() {
                           type="button"
                           onClick={() => moveMatchInQueue(tournament.id, m.id, 'down')}
                           className="rounded p-0.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
-                          title="Move later in queue"
+                          title={t('moveLater')}
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -673,7 +678,7 @@ export function LiveOperationsPage() {
                             resolvedTeamId={m.homeTeamId}
                             teamsById={teamsById}
                           />
-                          <span className="text-xs font-bold text-fg-muted">vs</span>
+                          <span className="text-xs font-bold text-fg-muted">{t('vs')}</span>
                           <TeamBadge
                             source={m.awaySource}
                             resolvedTeamId={m.awayTeamId}
@@ -683,15 +688,13 @@ export function LiveOperationsPage() {
                       </div>
                     </div>
 
-                    {/* Controls */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <select
-                        aria-label="Assign field"
                         value={m.fieldId ?? ''}
                         onChange={(e) => setMatchField(tournament.id, m.id, e.target.value || null)}
                         className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5 text-xs text-fg"
                       >
-                        <option value="">Auto Field</option>
+                        <option value="">{t('autoField')}</option>
                         {tournament.fields.map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
@@ -702,7 +705,6 @@ export function LiveOperationsPage() {
                       {tournament.scheduleConfig.useTimeSlots && (
                         <input
                           type="time"
-                          aria-label="Override time"
                           value={m.computedScheduledTime?.slice(11, 16) ?? ''}
                           onChange={(e) => {
                             const datePrefix =
@@ -725,14 +727,14 @@ export function LiveOperationsPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                         title={
                           !ready
-                            ? 'Waiting for teams from upstream phase'
+                            ? t('waitingUpstreamTooltip')
                             : !canStartMore
-                              ? 'Parallel match limit reached'
-                              : 'Start match'
+                              ? t('parallelLimitTooltip')
+                              : t('startBtn')
                         }
                       >
                         <Play className="h-3.5 w-3.5" />
-                        Start
+                        {t('startBtn')}
                       </button>
                     </div>
                   </div>
@@ -746,7 +748,7 @@ export function LiveOperationsPage() {
         {completedMatches.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
-              Completed Matches ({completedMatches.length})
+              {t('completedMatches', { count: completedMatches.length })}
             </h2>
             <div className="grid gap-2 sm:grid-cols-2">
               {completedMatches.map((m) => {
@@ -762,7 +764,7 @@ export function LiveOperationsPage() {
                       <div className="text-[11px] font-semibold text-fg-muted">
                         {phase?.name} · {m.label}
                         {m.status === 'forfeit' && (
-                          <span className="ml-1.5 text-warning">(Forfeit)</span>
+                          <span className="ml-1.5 text-warning">{t('forfeitTag')}</span>
                         )}
                       </div>
                       <div className="mt-1 flex items-center gap-2 text-xs">
@@ -788,7 +790,7 @@ export function LiveOperationsPage() {
                       </div>
                       {multiSet && m.sets.length > 0 && (
                         <div className="mt-0.5 font-mono text-[10px] text-fg-muted tabular-nums">
-                          Sets: {m.sets.map((s) => `${s.home}-${s.away}`).join(', ')}
+                          {t('setsPrefix')} {m.sets.map((s) => `${s.home}-${s.away}`).join(', ')}
                         </div>
                       )}
                     </div>
@@ -796,7 +798,7 @@ export function LiveOperationsPage() {
                       type="button"
                       onClick={() => openEditModal(m)}
                       className="rounded-lg border border-border bg-surface-elevated p-2 text-fg-muted hover:border-accent hover:text-fg"
-                      title="Edit match score"
+                      title={t('editMatchScore')}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
@@ -808,10 +810,10 @@ export function LiveOperationsPage() {
         )}
       </div>
 
-      {/* Edit Past Match Modal with Downstream Impact Guard */}
+      {/* Edit Past Match Modal */}
       <Modal
         open={Boolean(editingMatch)}
-        title={`Edit Match: ${editingMatch?.label ?? ''}`}
+        title={t('editMatchTitle', { label: editingMatch?.label ?? '' })}
         onClose={() => setEditingMatchId(null)}
       >
         {editingMatch && editingPhase && (
@@ -820,13 +822,13 @@ export function LiveOperationsPage() {
               <div className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-xs text-warning">
                 <div className="flex items-center gap-2 font-bold">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  Downstream Impact Warning
+                  {t('downstreamWarningTitle')}
                 </div>
                 <p className="mt-1 text-fg">
-                  Editing this match may change standings or bracket teams for{' '}
-                  <strong>{impactedMatches.length}</strong> already active or completed downstream
-                  match{impactedMatches.length !== 1 ? 'es' : ''}:{' '}
-                  {impactedMatches.map((im) => im.label).join(', ')}.
+                  {t('downstreamWarningBody', {
+                    count: impactedMatches.length,
+                    list: impactedMatches.map((im) => im.label).join(', '),
+                  })}
                 </p>
               </div>
             )}
@@ -837,7 +839,7 @@ export function LiveOperationsPage() {
                 resolvedTeamId={editingMatch.homeTeamId}
                 teamsById={teamsById}
               />
-              <span className="font-bold text-fg-muted">vs</span>
+              <span className="font-bold text-fg-muted">{t('vs')}</span>
               <TeamBadge
                 source={editingMatch.awaySource}
                 resolvedTeamId={editingMatch.awayTeamId}
@@ -846,22 +848,24 @@ export function LiveOperationsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-fg-muted">Match Status</label>
+              <label className="block text-xs font-bold uppercase text-fg-muted">
+                {t('matchStatusLabel')}
+              </label>
               <select
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value as MatchStatus)}
                 className="mt-1 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-fg"
               >
-                <option value="finished">Finished (Normal Score)</option>
-                <option value="forfeit">Forfeit / Walkover</option>
-                <option value="upcoming">Reset to Upcoming</option>
+                <option value="finished">{t('statusFinishedNormal')}</option>
+                <option value="forfeit">{t('statusForfeit')}</option>
+                <option value="upcoming">{t('statusResetUpcoming')}</option>
               </select>
             </div>
 
             {editStatus === 'forfeit' && (
               <div>
                 <label className="block text-xs font-bold uppercase text-fg-muted">
-                  Forfeit Winner
+                  {t('forfeitWinnerLabel')}
                 </label>
                 <div className="mt-1 flex gap-2">
                   <button
@@ -873,7 +877,7 @@ export function LiveOperationsPage() {
                         : 'border-border bg-surface-elevated text-fg'
                     }`}
                   >
-                    Home Wins
+                    {t('homeWins')}
                   </button>
                   <button
                     type="button"
@@ -884,7 +888,7 @@ export function LiveOperationsPage() {
                         : 'border-border bg-surface-elevated text-fg'
                     }`}
                   >
-                    Away Wins
+                    {t('awayWins')}
                   </button>
                 </div>
               </div>
@@ -893,20 +897,24 @@ export function LiveOperationsPage() {
             {editStatus === 'finished' && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-fg-muted">Set Scores</span>
+                  <span className="text-xs font-bold uppercase text-fg-muted">
+                    {t('setScoresLabel')}
+                  </span>
                   {editSets.length < editingPhase.rules.bestOfSets && (
                     <button
                       type="button"
                       onClick={() => setEditSets([...editSets, { home: 0, away: 0 }])}
                       className="text-xs font-semibold text-accent hover:underline"
                     >
-                      + Add Set
+                      {t('addSet')}
                     </button>
                   )}
                 </div>
                 {editSets.map((s, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className="w-12 text-xs font-semibold text-fg-muted">Set {idx + 1}</span>
+                    <span className="w-14 text-xs font-semibold text-fg-muted">
+                      {t('setN', { n: idx + 1 })}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -940,23 +948,21 @@ export function LiveOperationsPage() {
                         onClick={() => setEditSets(editSets.filter((_, i) => i !== idx))}
                         className="text-xs text-danger hover:underline"
                       >
-                        Remove
+                        {t('remove')}
                       </button>
                     )}
                   </div>
                 ))}
 
-                {/* Optional Overtime/Tiebreak */}
                 {editingPhase.rules.mode === 'time' && !editingPhase.rules.allowTie && (
                   <div className="pt-2">
                     <label className="block text-xs font-bold uppercase text-fg-muted">
-                      Overtime / Tiebreak (if tied)
+                      {t('overtimeTiebreakOptional')}
                     </label>
                     <div className="mt-1 flex items-center gap-2">
                       <input
                         type="number"
                         min={0}
-                        placeholder="Home"
                         value={editTiebreak?.home ?? ''}
                         onChange={(e) =>
                           setEditTiebreak({
@@ -971,7 +977,6 @@ export function LiveOperationsPage() {
                       <input
                         type="number"
                         min={0}
-                        placeholder="Away"
                         value={editTiebreak?.away ?? ''}
                         onChange={(e) =>
                           setEditTiebreak({
@@ -1000,14 +1005,14 @@ export function LiveOperationsPage() {
                 onClick={() => setEditingMatchId(null)}
                 className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-fg-muted"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleSaveEdit}
                 className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg"
               >
-                Save Changes
+                {t('saveChanges')}
               </button>
             </div>
           </div>

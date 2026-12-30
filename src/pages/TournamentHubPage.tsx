@@ -15,6 +15,8 @@ import { AppShell } from '../components/layout/AppShell';
 import { Modal } from '../components/common/Modal';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { downloadTournamentJson } from '../store/storage';
+import { useTranslation } from '../i18n/useTranslation';
+import { translatePresetDescription, translatePresetName } from '../i18n/translations';
 import {
   SPORT_PRESETS,
   computeTournamentAnalysis,
@@ -23,6 +25,7 @@ import {
 
 export function TournamentHubPage() {
   const navigate = useNavigate();
+  const { t, language } = useTranslation();
   const tournamentsMap = useTournamentStore((s) => s.tournaments);
   const createTournament = useTournamentStore((s) => s.createTournament);
   const loadDemoTournament = useTournamentStore((s) => s.loadDemoTournament);
@@ -54,7 +57,9 @@ export function TournamentHubPage() {
       .map((s) => s.trim())
       .filter(Boolean);
     const created = createTournament({
-      name: name.trim() || `${SPORT_PRESETS[presetId].name} Tournament`,
+      name:
+        name.trim() ||
+        `${translatePresetName(language, presetId)} ${language === 'de' ? 'Turnier' : 'Tournament'}`,
       sportPresetId: presetId,
       teamNames: teamNames.length >= 2 ? teamNames : undefined,
       fieldCount,
@@ -85,11 +90,9 @@ export function TournamentHubPage() {
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">
-              Your Tournaments
+              {t('hubTitle')}
             </h1>
-            <p className="mt-1 text-sm text-fg-muted">
-              100% local-first in your browser with automatic saving, JSON backups, and live projector sync.
-            </p>
+            <p className="mt-1 text-sm text-fg-muted">{t('hubSubtitle')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -98,7 +101,7 @@ export function TournamentHubPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-xs hover:opacity-90 transition-opacity"
             >
               <Plus className="h-4 w-4" />
-              New Tournament
+              {t('newTournament')}
             </button>
             <button
               type="button"
@@ -109,7 +112,7 @@ export function TournamentHubPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-fg hover:border-accent transition-colors"
             >
               <Sparkles className="h-4 w-4 text-accent" />
-              Load Live Demo
+              {t('loadLiveDemo')}
             </button>
             <button
               type="button"
@@ -120,7 +123,7 @@ export function TournamentHubPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-fg hover:border-accent transition-colors"
             >
               <Trophy className="h-4 w-4 text-warning" />
-              16-Team Finished Example
+              {t('finished16Example')}
             </button>
             <button
               type="button"
@@ -128,7 +131,7 @@ export function TournamentHubPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-fg hover:border-accent transition-colors"
             >
               <Upload className="h-4 w-4" />
-              Import JSON
+              {t('importJson')}
             </button>
             <input
               ref={fileInputRef}
@@ -152,10 +155,8 @@ export function TournamentHubPage() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
               <Trophy className="h-7 w-7" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-fg">No tournaments yet</h2>
-            <p className="mt-1 max-w-md text-sm text-fg-muted">
-              Create your first tournament using a sport preset (Soccer, Volleyball, Basketball, Table Tennis, or Custom) or load the interactive demo to explore.
-            </p>
+            <h2 className="mt-4 text-lg font-bold text-fg">{t('noTournamentsTitle')}</h2>
+            <p className="mt-1 max-w-md text-sm text-fg-muted">{t('noTournamentsBody')}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
                 type="button"
@@ -163,7 +164,7 @@ export function TournamentHubPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg"
               >
                 <Plus className="h-4 w-4" />
-                Create Tournament
+                {t('createTournament')}
               </button>
               <button
                 type="button"
@@ -174,38 +175,37 @@ export function TournamentHubPage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-fg"
               >
                 <Sparkles className="h-4 w-4 text-accent" />
-                Explore Demo Cup
+                {t('exploreDemoCup')}
               </button>
             </div>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tournaments.map((t) => {
-              const analysis = computeTournamentAnalysis(t);
-              const preset = SPORT_PRESETS[t.sportPresetId] ?? SPORT_PRESETS.custom;
+            {tournaments.map((tour) => {
+              const analysis = computeTournamentAnalysis(tour);
               return (
                 <div
-                  key={t.id}
+                  key={tour.id}
                   className="group flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-xs transition-all hover:border-accent/60 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() => navigate(`/t/${t.id}/live`)}
+                        onClick={() => navigate(`/t/${tour.id}/live`)}
                         className="text-left"
                       >
                         <span className="inline-block rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                          {preset.name}
+                          {translatePresetName(language, tour.sportPresetId)}
                         </span>
                         <h3 className="mt-2 text-lg font-bold text-fg group-hover:text-accent transition-colors">
-                          {t.name}
+                          {tour.name}
                         </h3>
                       </button>
                       {analysis.progress.running > 0 && (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-live/15 px-2.5 py-0.5 text-xs font-semibold text-live">
                           <span className="h-2 w-2 rounded-full bg-live animate-live-dot" />
-                          {analysis.progress.running} Live
+                          {t('liveCount', { count: analysis.progress.running })}
                         </span>
                       )}
                     </div>
@@ -213,13 +213,15 @@ export function TournamentHubPage() {
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3.5 w-3.5" />
-                        {t.teams.length} teams · {t.phases.length} phase
-                        {t.phases.length !== 1 ? 's' : ''}
+                        {t('teamsCount', { count: tour.teams.length })} ·{' '}
+                        {tour.phases.length === 1
+                          ? t('phaseCountSingle')
+                          : t('phasesCount', { count: tour.phases.length })}
                       </span>
-                      {t.timespan.start && (
+                      {tour.timespan.start && (
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3.5 w-3.5" />
-                          {t.timespan.start.replace('T', ' ')}
+                          {tour.timespan.start.replace('T', ' ')}
                         </span>
                       )}
                     </div>
@@ -228,7 +230,10 @@ export function TournamentHubPage() {
                     <div className="mt-4">
                       <div className="flex justify-between text-xs text-fg-muted tabular-nums">
                         <span>
-                          {analysis.progress.finished} / {analysis.progress.totalPlayable} matches
+                          {t('matchesProgress', {
+                            finished: analysis.progress.finished,
+                            total: analysis.progress.totalPlayable,
+                          })}
                         </span>
                         <span className="font-semibold text-fg">
                           {analysis.progress.percentComplete}%
@@ -248,45 +253,45 @@ export function TournamentHubPage() {
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        onClick={() => navigate(`/t/${t.id}/live`)}
+                        onClick={() => navigate(`/t/${tour.id}/live`)}
                         className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:opacity-90"
                       >
-                        Open
+                        {t('open')}
                       </button>
                       <button
                         type="button"
-                        onClick={() => navigate(`/t/${t.id}/setup`)}
+                        onClick={() => navigate(`/t/${tour.id}/setup`)}
                         className="rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent"
                       >
-                        Setup
+                        {t('setup')}
                       </button>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => downloadTournamentJson(t)}
+                        onClick={() => downloadTournamentJson(tour)}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
-                        title="Export JSON"
+                        title={t('exportJsonTitle')}
                       >
                         <Download className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => duplicateTournament(t.id)}
+                        onClick={() => duplicateTournament(tour.id)}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
-                        title="Duplicate tournament"
+                        title={t('duplicateTitle')}
                       >
                         <Copy className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete "${t.name}" permanently?`)) {
-                            deleteTournament(t.id);
+                          if (window.confirm(t('deleteConfirm', { name: tour.name }))) {
+                            deleteTournament(tour.id);
                           }
                         }}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger"
-                        title="Delete tournament"
+                        title={t('deleteTitle')}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -302,28 +307,27 @@ export function TournamentHubPage() {
       {/* Create Tournament Modal */}
       <Modal
         open={showCreate}
-        title="Create New Tournament"
+        title={t('createModalTitle')}
         onClose={() => setShowCreate(false)}
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-fg">Tournament Name</label>
+            <label className="block text-sm font-semibold text-fg">{t('tournamentName')}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., City Summer Cup 2026"
+              placeholder={t('tournamentNamePlaceholder')}
               className="mt-1 w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-sm text-fg focus:border-accent focus:outline-none"
               autoFocus
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-fg">Quick-Start Sport Preset</label>
+            <label className="block text-sm font-semibold text-fg">{t('quickStartPreset')}</label>
             <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(Object.keys(SPORT_PRESETS) as SportPresetId[]).map((id) => {
-                const preset = SPORT_PRESETS[id];
                 const selected = presetId === id;
                 return (
                   <button
@@ -336,9 +340,11 @@ export function TournamentHubPage() {
                         : 'border-border bg-surface-elevated hover:border-accent/50'
                     }`}
                   >
-                    <div className="text-sm font-bold text-fg">{preset.name}</div>
+                    <div className="text-sm font-bold text-fg">
+                      {translatePresetName(language, id)}
+                    </div>
                     <div className="mt-0.5 line-clamp-2 text-[11px] text-fg-muted">
-                      {preset.description}
+                      {translatePresetDescription(language, id)}
                     </div>
                   </button>
                 );
@@ -348,7 +354,9 @@ export function TournamentHubPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-semibold text-fg">Available Fields / Courts</label>
+              <label className="block text-sm font-semibold text-fg">
+                {t('availableFieldsLabel')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -361,9 +369,7 @@ export function TournamentHubPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-fg">
-              Teams (one per line — editable anytime in Setup)
-            </label>
+            <label className="block text-sm font-semibold text-fg">{t('teamsTextareaLabel')}</label>
             <textarea
               rows={5}
               value={teamsText}
@@ -378,13 +384,13 @@ export function TournamentHubPage() {
               onClick={() => setShowCreate(false)}
               className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:opacity-90"
             >
-              Create & Configure
+              {t('createAndConfigure')}
             </button>
           </div>
         </form>

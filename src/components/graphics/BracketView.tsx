@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Award, Radio, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Match, Phase, Team, Tournament } from '../../engine';
 import { evaluateMatch } from '../../engine';
+import { useTranslation } from '../../i18n/useTranslation';
 import { TeamBadge } from '../common/TeamBadge';
 import { MatchTimerBadge } from '../common/MatchTimerBadge';
 
@@ -10,6 +11,18 @@ interface BracketViewProps {
   phase: Phase;
   projectorMode?: boolean;
   onSelectMatch?: (matchId: string) => void;
+}
+
+function localizeBracketLabel(label: string, lang: 'en' | 'de'): string {
+  if (lang !== 'de') return label;
+  return label
+    .replace(/^Quarterfinal\b/, 'Viertelfinale')
+    .replace(/^Semifinal\b/, 'Halbfinale')
+    .replace(/^Final\b/, 'Finale')
+    .replace(/^3rd Place\b/, 'Spiel um Platz 3')
+    .replace(/^Grand Final \(Reset\)/, 'Finale (Reset)')
+    .replace(/^Grand Final\b/, 'Finale')
+    .replace(/^Round of (\d+)/, 'Runde der letzten $1');
 }
 
 function BracketMatchCard({
@@ -27,6 +40,7 @@ function BracketMatchCard({
   isNextUp: boolean;
   onSelectMatch?: (matchId: string) => void;
 }) {
+  const { t, language } = useTranslation();
   const evalRes = evaluateMatch(match, phase.type, phase.rules);
   const showSets = phase.rules.bestOfSets > 1;
   const isLive = match.status === 'running';
@@ -62,42 +76,41 @@ function BracketMatchCard({
               : 'border-border bg-surface shadow-2xs'
       }`}
     >
-      {/* Match Header */}
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px]">
-        <span className="font-bold text-fg-muted truncate">{match.label}</span>
+        <span className="font-bold text-fg-muted truncate">
+          {localizeBracketLabel(match.label, language)}
+        </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {isLive && (
             <span className="inline-flex items-center gap-1 rounded-full bg-live/15 px-1.5 py-0.5 text-[10px] font-extrabold text-live">
               <Radio className="h-2.5 w-2.5 animate-live-dot" />
-              {fieldName ?? 'LIVE'}
+              {fieldName ?? t('badgeLive')}
             </span>
           )}
           {isNextUp && !isLive && (
             <span className="rounded-full bg-upcoming/15 px-1.5 py-0.5 text-[10px] font-bold text-upcoming">
-              UP NEXT
+              {t('badgeUpNext')}
             </span>
           )}
           {isBye && (
             <span className="rounded-full bg-surface-elevated px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">
-              BYE
+              {t('badgeBye')}
             </span>
           )}
           {isSkipped && (
             <span className="rounded-full bg-surface-elevated px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">
-              {match.isBracketReset ? 'NOT NEEDED' : 'SKIPPED'}
+              {match.isBracketReset ? t('badgeNotNeeded') : t('badgeSkipped')}
             </span>
           )}
           {match.status === 'forfeit' && (
             <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold text-warning">
-              FORFEIT
+              {t('badgeForfeit')}
             </span>
           )}
         </div>
       </div>
 
-      {/* Team Rows */}
       <div className="divide-y divide-border/50">
-        {/* Home */}
         <div
           className={`flex items-center justify-between gap-2 px-3 py-2 ${
             isFinished && match.winnerSide === 'home' ? 'bg-live/8' : ''
@@ -127,7 +140,6 @@ function BracketMatchCard({
           </div>
         </div>
 
-        {/* Away */}
         <div
           className={`flex items-center justify-between gap-2 px-3 py-2 ${
             isFinished && match.winnerSide === 'away' ? 'bg-live/8' : ''
@@ -158,8 +170,9 @@ function BracketMatchCard({
         </div>
       </div>
 
-      {/* Footer: live timer or tiebreak/time slot */}
-      {(isLive || match.tiebreak || (!isFinished && !isBye && !isSkipped && match.computedScheduledTime)) && (
+      {(isLive ||
+        match.tiebreak ||
+        (!isFinished && !isBye && !isSkipped && match.computedScheduledTime)) && (
         <div className="flex items-center justify-between border-t border-border/60 bg-surface-elevated/50 px-3 py-1 text-[10px] text-fg-muted">
           {isLive ? (
             <MatchTimerBadge timer={match.timer} rules={phase.rules} />
@@ -198,6 +211,7 @@ function BracketSectionColumns({
   nextUpIds: Set<string>;
   onSelectMatch?: (matchId: string) => void;
 }) {
+  const { t, language } = useTranslation();
   if (matches.length === 0) return null;
 
   const roundMap = new Map<number, Match[]>();
@@ -224,8 +238,8 @@ function BracketSectionColumns({
           <div key={round.roundIndex} className="flex flex-col">
             <div className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-fg-muted">
               {round.matches.length === 1
-                ? round.matches[0].label
-                : `Round ${rIdx + 1}`}
+                ? localizeBracketLabel(round.matches[0].label, language)
+                : t('roundN', { n: rIdx + 1 })}
             </div>
             <div className="flex flex-1 flex-col justify-around gap-4">
               {round.matches.map((m) => (
@@ -238,7 +252,6 @@ function BracketSectionColumns({
                     isNextUp={nextUpIds.has(m.id)}
                     onSelectMatch={onSelectMatch}
                   />
-                  {/* Connector line stub to next round */}
                   {rIdx < rounds.length - 1 && (
                     <div className="h-[2px] w-8 bg-border/80 shrink-0" />
                   )}
@@ -258,10 +271,11 @@ export function BracketView({
   projectorMode = false,
   onSelectMatch,
 }: BracketViewProps) {
+  const { t } = useTranslation();
   const [zoom, setZoom] = useState(1);
 
   const teamsById = useMemo(
-    () => new Map(tournament.teams.map((t) => [t.id, t])),
+    () => new Map(tournament.teams.map((tm) => [tm.id, tm])),
     [tournament.teams]
   );
   const fieldsById = useMemo(
@@ -269,7 +283,6 @@ export function BracketView({
     [tournament.fields]
   );
 
-  // Identify up to 3 "Up Next" playable matches from global queue
   const nextUpIds = useMemo(() => {
     const byId = new Map(tournament.matches.map((m) => [m.id, m]));
     const upcoming = tournament.matchQueueOrder
@@ -288,31 +301,29 @@ export function BracketView({
   if (phaseMatches.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-sm text-fg-muted">
-        Add at least 2 teams (or configure advancing teams from an upstream phase) to generate this bracket.
+        {t('bracketEmpty')}
       </div>
     );
   }
 
   return (
     <div className="rounded-2xl border border-border bg-surface shadow-xs overflow-hidden">
-      {/* Toolbar */}
       {!projectorMode && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-elevated/60 px-4 py-2.5">
           <div className="flex items-center gap-3 text-xs text-fg-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-live" /> Running
+              <span className="h-2.5 w-2.5 rounded-full bg-live" /> {t('legendRunning')}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-upcoming" /> Up Next
+              <span className="h-2.5 w-2.5 rounded-full bg-upcoming" /> {t('legendUpNext')}
             </span>
-            <span className="italic">Italic = Placeholder awaiting upstream result</span>
+            <span className="italic">{t('legendPlaceholder')}</span>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.1).toFixed(2)))}
               className="rounded-lg border border-border bg-surface p-1.5 text-fg-muted hover:text-fg"
-              title="Zoom out"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
@@ -323,7 +334,6 @@ export function BracketView({
               type="button"
               onClick={() => setZoom((z) => Math.min(1.25, +(z + 0.1).toFixed(2)))}
               className="rounded-lg border border-border bg-surface p-1.5 text-fg-muted hover:text-fg"
-              title="Zoom in"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -331,7 +341,6 @@ export function BracketView({
         </div>
       )}
 
-      {/* Scrollable Bracket Canvas */}
       <div className="overflow-x-auto p-5">
         <div
           style={{
@@ -341,10 +350,9 @@ export function BracketView({
           }}
           className="space-y-8"
         >
-          {/* Winners Bracket + Grand Final side-by-side */}
           <div className="flex items-stretch gap-8">
             <BracketSectionColumns
-              title={phase.type === 'double-out' ? 'Winners Bracket' : 'Main Bracket'}
+              title={phase.type === 'double-out' ? t('winnersBracket') : t('mainBracket')}
               accentClass="bg-accent"
               matches={winnersMatches}
               phase={phase}
@@ -359,7 +367,7 @@ export function BracketView({
                 <div className="mb-3 flex items-center gap-2">
                   <Award className="h-4 w-4 text-warning" />
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-warning">
-                    Grand Final
+                    {t('grandFinal')}
                   </h4>
                 </div>
                 <div className="flex flex-1 items-center gap-6">
@@ -379,11 +387,10 @@ export function BracketView({
             )}
           </div>
 
-          {/* Losers Bracket */}
           {losersMatches.length > 0 && (
             <div className="border-t border-border pt-6">
               <BracketSectionColumns
-                title="Losers Bracket"
+                title={t('losersBracket')}
                 accentClass="bg-warning"
                 matches={losersMatches}
                 phase={phase}
@@ -395,11 +402,10 @@ export function BracketView({
             </div>
           )}
 
-          {/* Placement Matches */}
           {placementMatches.length > 0 && (
             <div className="border-t border-border pt-6">
               <BracketSectionColumns
-                title="Placement Matches"
+                title={t('placementSection')}
                 accentClass="bg-fg-muted"
                 matches={placementMatches}
                 phase={phase}
