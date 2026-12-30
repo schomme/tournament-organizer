@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Award, CheckCircle2, Flame, Shield, TrendingUp, Trophy } from 'lucide-react';
+import { Award, CheckCircle2, Flame, Printer, Shield, TrendingUp, Trophy } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { useTournamentStore } from '../store/useTournamentStore';
@@ -54,9 +54,19 @@ export function AnalysisPage() {
   return (
     <AppShell tournament={tournament}>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-fg">{t('analysisTitle')}</h1>
-          <p className="text-sm text-fg-muted">{t('analysisSubtitle')}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-fg">{t('analysisTitle')}</h1>
+            <p className="text-sm text-fg-muted">{t('analysisSubtitle')}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="no-print inline-flex items-center gap-2 self-start rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-fg hover:border-accent"
+          >
+            <Printer className="h-4 w-4 text-accent" />
+            {t('printPdf')}
+          </button>
         </div>
 
         {/* Tournament Progress Bar Card */}

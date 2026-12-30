@@ -35,6 +35,8 @@ export function TournamentHubPage() {
   const duplicateTournament = useTournamentStore((s) => s.duplicateTournament);
   const deleteTournament = useTournamentStore((s) => s.deleteTournament);
   const importTournamentJson = useTournamentStore((s) => s.importTournamentJson);
+  const lastExportedById = useTournamentStore((s) => s.lastExportedById);
+  const recordExportBackup = useTournamentStore((s) => s.recordExportBackup);
 
   const tournaments = Object.values(tournamentsMap).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
@@ -185,6 +187,10 @@ export function TournamentHubPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {tournaments.map((tour) => {
               const analysis = computeTournamentAnalysis(tour);
+              const lastExport = lastExportedById[tour.id];
+              const isBackedUp = Boolean(lastExport && lastExport >= tour.updatedAt);
+              const hasMatchesPlayed =
+                analysis.progress.finished > 0 || analysis.progress.running > 0;
               return (
                 <div
                   key={tour.id}
@@ -224,6 +230,15 @@ export function TournamentHubPage() {
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3.5 w-3.5" />
                           {tour.timespan.start.replace('T', ' ')}
+                        </span>
+                      )}
+                      {hasMatchesPlayed && (
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold ${
+                            isBackedUp ? 'text-live' : 'text-warning'
+                          }`}
+                        >
+                          {isBackedUp ? t('backedUp') : t('backupRecommended')}
                         </span>
                       )}
                     </div>
@@ -271,7 +286,10 @@ export function TournamentHubPage() {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => downloadTournamentJson(tour)}
+                        onClick={() => {
+                          const ts = downloadTournamentJson(tour);
+                          recordExportBackup(tour.id, ts);
+                        }}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-elevated hover:text-fg"
                         title={t('exportJsonTitle')}
                         aria-label={t('exportJsonTitle')}
@@ -411,7 +429,10 @@ export function TournamentHubPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
-                onClick={() => downloadTournamentJson(pendingDeleteTournament)}
+                onClick={() => {
+                  const ts = downloadTournamentJson(pendingDeleteTournament);
+                  recordExportBackup(pendingDeleteTournament.id, ts);
+                }}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-fg hover:border-accent"
               >
                 <Download className="h-4 w-4 text-accent" />

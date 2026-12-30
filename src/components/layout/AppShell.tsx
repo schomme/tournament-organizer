@@ -1,16 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  Check,
   Download,
   GitBranch,
   Home,
   Moon,
   PlayCircle,
+  RotateCcw,
   Settings2,
   Sun,
   Trophy,
   Tv,
+  X,
 } from 'lucide-react';
 import { useTournamentStore } from '../../store/useTournamentStore';
 import { downloadTournamentJson } from '../../store/storage';
@@ -28,6 +31,28 @@ export function AppShell({ tournament, children }: AppShellProps) {
   const theme = useTournamentStore((s) => s.theme);
   const toggleTheme = useTournamentStore((s) => s.toggleTheme);
   const tournamentsMap = useTournamentStore((s) => s.tournaments);
+  const lastExportedById = useTournamentStore((s) => s.lastExportedById);
+  const recordExportBackup = useTournamentStore((s) => s.recordExportBackup);
+  const undoSnapshot = useTournamentStore((s) => s.undoSnapshot);
+  const undoLastAction = useTournamentStore((s) => s.undoLastAction);
+  const dismissUndo = useTournamentStore((s) => s.dismissUndo);
+
+  useEffect(() => {
+    if (!undoSnapshot) return;
+    const timer = window.setTimeout(() => dismissUndo(), 6000);
+    return () => window.clearTimeout(timer);
+  }, [undoSnapshot, dismissUndo]);
+
+  const hasActivity = tournament
+    ? tournament.matches.some(
+        (m) => m.status === 'running' || m.status === 'finished' || m.status === 'forfeit'
+      )
+    : false;
+  const lastExportedAt = tournament ? lastExportedById[tournament.id] : undefined;
+  const isBackedUp = Boolean(
+    tournament && lastExportedAt && lastExportedAt >= tournament.updatedAt
+  );
+  const needsBackup = Boolean(tournament && hasActivity && !isBackedUp);
   const tournamentList = Object.values(tournamentsMap).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
   );
@@ -50,7 +75,7 @@ export function AppShell({ tournament, children }: AppShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-sm">
+      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -119,12 +144,33 @@ export function AppShell({ tournament, children }: AppShellProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => downloadTournamentJson(tournament)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs sm:text-sm font-medium text-fg-muted hover:text-fg transition-colors"
-                  title={t('exportTooltip')}
+                  onClick={() => {
+                    const ts = downloadTournamentJson(tournament);
+                    recordExportBackup(tournament.id, ts);
+                  }}
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
+                    needsBackup
+                      ? 'border-warning/60 bg-warning/10 text-warning hover:bg-warning/20'
+                      : isBackedUp
+                        ? 'border-live/40 bg-live/10 text-live hover:bg-live/20'
+                        : 'border-border bg-surface-elevated text-fg-muted hover:text-fg'
+                  }`}
+                  title={
+                    needsBackup
+                      ? `${t('exportTooltip')} — ${t('backupRecommended')}`
+                      : isBackedUp
+                        ? `${t('exportTooltip')} — ${t('backedUp')}`
+                        : t('exportTooltip')
+                  }
                 >
-                  <Download className="h-4 w-4" />
+                  {isBackedUp ? <Check className="h-4 w-4" /> : <Download className="h-4 w-4" />}
                   <span className="hidden lg:inline">{t('export')}</span>
+                  {needsBackup && (
+                    <span
+                      className="h-2 w-2 rounded-full bg-warning"
+                      aria-label={t('backupRecommended')}
+                    />
+                  )}
                 </button>
               </>
             )}
@@ -177,9 +223,41 @@ export function AppShell({ tournament, children }: AppShellProps) {
         {children}
       </main>
 
+      {/* 6-second Floating Undo Toast */}
+      {undoSnapshot && (
+        <div
+          role="status"
+          className="no-print fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-border bg-slate-900 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-2xl md:bottom-6"
+        >
+          <span>
+            {undoSnapshot.kind === 'batch-finish'
+              ? t('toastBatchFinished', { count: undoSnapshot.count })
+              : undoSnapshot.kind === 'forfeit'
+                ? t('toastMatchForfeited', { label: undoSnapshot.label })
+                : t('toastMatchFinished', { label: undoSnapshot.label })}
+          </span>
+          <button
+            type="button"
+            onClick={undoLastAction}
+            className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-extrabold text-accent-fg hover:opacity-90"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t('undoBtn')}
+          </button>
+          <button
+            type="button"
+            onClick={dismissUndo}
+            aria-label={t('closeModal')}
+            className="rounded p-0.5 text-slate-400 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Mobile Bottom Navigation */}
       {tournament && (
-        <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-border bg-surface/95 px-2 py-1.5 backdrop-blur-sm md:hidden">
+        <nav className="no-print fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-border bg-surface/95 px-2 py-1.5 backdrop-blur-sm md:hidden">
           <Link
             to="/"
             className="flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-muted"

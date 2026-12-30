@@ -11,6 +11,8 @@ interface BracketViewProps {
   phase: Phase;
   projectorMode?: boolean;
   onSelectMatch?: (matchId: string) => void;
+  highlightedTeamId?: string | null;
+  onToggleHighlightTeam?: (teamId: string) => void;
 }
 
 function localizeBracketLabel(label: string, lang: 'en' | 'de'): string {
@@ -32,6 +34,8 @@ function BracketMatchCard({
   fieldName,
   isNextUp,
   onSelectMatch,
+  highlightedTeamId,
+  onToggleHighlightTeam,
 }: {
   match: Match;
   phase: Phase;
@@ -39,6 +43,8 @@ function BracketMatchCard({
   fieldName?: string;
   isNextUp: boolean;
   onSelectMatch?: (matchId: string) => void;
+  highlightedTeamId?: string | null;
+  onToggleHighlightTeam?: (teamId: string) => void;
 }) {
   const { t, language } = useTranslation();
   const evalRes = evaluateMatch(match, phase.type, phase.rules);
@@ -61,19 +67,28 @@ function BracketMatchCard({
         ? String(evalRes.awaySets)
         : String(match.sets[0]?.away ?? 0);
 
+  const involvesHighlighted = Boolean(
+    highlightedTeamId &&
+      (match.homeTeamId === highlightedTeamId || match.awayTeamId === highlightedTeamId)
+  );
+
   return (
     <div
       onClick={() => onSelectMatch?.(match.id)}
-      className={`w-[250px] shrink-0 rounded-xl border transition-all ${
+      className={`print-card w-[250px] shrink-0 rounded-xl border transition-all ${
         onSelectMatch ? 'cursor-pointer hover:border-accent' : ''
       } ${
-        isLive
-          ? 'border-live bg-surface shadow-md ring-2 ring-live/25'
-          : isNextUp
-            ? 'border-upcoming/60 bg-surface shadow-xs ring-1 ring-upcoming/20'
-            : isSkipped
-              ? 'border-dashed border-border/60 bg-surface-elevated/40 opacity-55'
-              : 'border-border bg-surface shadow-2xs'
+        involvesHighlighted
+          ? 'border-accent bg-surface shadow-md ring-2 ring-accent/50'
+          : highlightedTeamId
+            ? 'border-border bg-surface opacity-45'
+            : isLive
+              ? 'border-live bg-surface shadow-md ring-2 ring-live/25'
+              : isNextUp
+                ? 'border-upcoming/60 bg-surface shadow-xs ring-1 ring-upcoming/20'
+                : isSkipped
+                  ? 'border-dashed border-border/60 bg-surface-elevated/40 opacity-55'
+                  : 'border-border bg-surface shadow-2xs'
       }`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px]">
@@ -112,8 +127,18 @@ function BracketMatchCard({
 
       <div className="divide-y divide-border/50">
         <div
+          onClick={(e) => {
+            if (onToggleHighlightTeam && match.homeTeamId) {
+              e.stopPropagation();
+              onToggleHighlightTeam(match.homeTeamId);
+            }
+          }}
           className={`flex items-center justify-between gap-2 px-3 py-2 ${
-            isFinished && match.winnerSide === 'home' ? 'bg-live/8' : ''
+            highlightedTeamId && match.homeTeamId === highlightedTeamId
+              ? 'bg-accent/15'
+              : isFinished && match.winnerSide === 'home'
+                ? 'bg-live/8'
+                : ''
           }`}
         >
           <TeamBadge
@@ -141,8 +166,18 @@ function BracketMatchCard({
         </div>
 
         <div
+          onClick={(e) => {
+            if (onToggleHighlightTeam && match.awayTeamId) {
+              e.stopPropagation();
+              onToggleHighlightTeam(match.awayTeamId);
+            }
+          }}
           className={`flex items-center justify-between gap-2 px-3 py-2 ${
-            isFinished && match.winnerSide === 'away' ? 'bg-live/8' : ''
+            highlightedTeamId && match.awayTeamId === highlightedTeamId
+              ? 'bg-accent/15'
+              : isFinished && match.winnerSide === 'away'
+                ? 'bg-live/8'
+                : ''
           }`}
         >
           <TeamBadge
@@ -201,6 +236,8 @@ function BracketSectionColumns({
   fieldsById,
   nextUpIds,
   onSelectMatch,
+  highlightedTeamId,
+  onToggleHighlightTeam,
 }: {
   title: string;
   accentClass: string;
@@ -210,6 +247,8 @@ function BracketSectionColumns({
   fieldsById: Map<string, { id: string; name: string }>;
   nextUpIds: Set<string>;
   onSelectMatch?: (matchId: string) => void;
+  highlightedTeamId?: string | null;
+  onToggleHighlightTeam?: (teamId: string) => void;
 }) {
   const { t, language } = useTranslation();
   if (matches.length === 0) return null;
@@ -278,6 +317,8 @@ function BracketSectionColumns({
                               fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
                               isNextUp={nextUpIds.has(m.id)}
                               onSelectMatch={onSelectMatch}
+                              highlightedTeamId={highlightedTeamId}
+                              onToggleHighlightTeam={onToggleHighlightTeam}
                             />
                           ))}
                         </div>
@@ -333,6 +374,8 @@ function BracketSectionColumns({
                           fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
                           isNextUp={nextUpIds.has(m.id)}
                           onSelectMatch={onSelectMatch}
+                          highlightedTeamId={highlightedTeamId}
+                          onToggleHighlightTeam={onToggleHighlightTeam}
                         />
                         {isOneToOne ? (
                           <svg
@@ -372,6 +415,8 @@ export function BracketView({
   phase,
   projectorMode = false,
   onSelectMatch,
+  highlightedTeamId = null,
+  onToggleHighlightTeam,
 }: BracketViewProps) {
   const { t } = useTranslation();
   const [zoom, setZoom] = useState(1);
@@ -411,7 +456,7 @@ export function BracketView({
   return (
     <div className="rounded-2xl border border-border bg-surface shadow-xs overflow-hidden">
       {!projectorMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-elevated/60 px-4 py-2.5">
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-elevated/60 px-4 py-2.5">
           <div className="flex items-center gap-3 text-xs text-fg-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-live" /> {t('legendRunning')}
@@ -464,6 +509,8 @@ export function BracketView({
               fieldsById={fieldsById}
               nextUpIds={nextUpIds}
               onSelectMatch={onSelectMatch}
+              highlightedTeamId={highlightedTeamId}
+              onToggleHighlightTeam={onToggleHighlightTeam}
             />
 
             {grandFinalMatches.length > 0 && (
@@ -484,6 +531,8 @@ export function BracketView({
                       fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
                       isNextUp={nextUpIds.has(m.id)}
                       onSelectMatch={onSelectMatch}
+                      highlightedTeamId={highlightedTeamId}
+                      onToggleHighlightTeam={onToggleHighlightTeam}
                     />
                   ))}
                 </div>
@@ -502,6 +551,8 @@ export function BracketView({
                 fieldsById={fieldsById}
                 nextUpIds={nextUpIds}
                 onSelectMatch={onSelectMatch}
+                highlightedTeamId={highlightedTeamId}
+                onToggleHighlightTeam={onToggleHighlightTeam}
               />
             </div>
           )}
@@ -517,6 +568,8 @@ export function BracketView({
                 fieldsById={fieldsById}
                 nextUpIds={nextUpIds}
                 onSelectMatch={onSelectMatch}
+                highlightedTeamId={highlightedTeamId}
+                onToggleHighlightTeam={onToggleHighlightTeam}
               />
             </div>
           )}

@@ -4,6 +4,7 @@ import {
   TEAM_COLOR_PALETTE,
   buildTournamentStructure,
   evaluateMatch,
+  evaluateSet,
   normalizeMatchRules,
   recomputeTournament,
   selectNextStartableBatch,
@@ -27,24 +28,40 @@ import {
   generateId,
   loadAllTournaments,
   loadLanguage,
+  loadLastExports,
   loadTheme,
   parseImportedTournamentJson,
   saveLanguage,
+  saveLastExport,
   saveTheme,
   saveTournament,
 } from './storage';
 import { tabSync } from './tabSync';
 
+export interface UndoSnapshot {
+  tournamentId: string;
+  kind: 'finish' | 'forfeit' | 'batch-finish';
+  label: string;
+  count: number;
+  previousMatches: Match[];
+  createdAt: number;
+}
+
 interface TournamentStoreState {
   tournaments: Record<string, Tournament>;
   theme: 'light' | 'dark';
   language: 'en' | 'de';
+  lastExportedById: Record<string, string>;
+  undoSnapshot: UndoSnapshot | null;
 
-  // Theme & Language
+  // Theme, Language, Backup & Undo
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
   setLanguage: (language: 'en' | 'de') => void;
   toggleLanguage: () => void;
+  recordExportBackup: (tournamentId: string, isoTimestamp?: string) => void;
+  undoLastAction: () => void;
+  dismissUndo: () => void;
 
   // Tournament CRUD
   createTournament: (params: {
@@ -194,6 +211,8 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   tournaments: hydrateInitialTournaments(),
   theme: loadTheme(),
   language: loadLanguage(),
+  lastExportedById: loadLastExports(),
+  undoSnapshot: null,
 
   setTheme: (theme) => {
     saveTheme(theme);
@@ -216,6 +235,28 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     const next = get().language === 'de' ? 'en' : 'de';
     get().setLanguage(next);
   },
+
+  recordExportBackup: (tournamentId, isoTimestamp) => {
+    const ts = isoTimestamp ?? new Date().toISOString();
+    const updatedMap = saveLastExport(tournamentId, ts);
+    set({ lastExportedById: updatedMap });
+  },
+
+  undoLastAction: () => {
+    const snap = get().undoSnapshot;
+    if (!snap) return;
+    const t = get().tournaments[snap.tournamentId];
+    if (!t) {
+      set({ undoSnapshot: null });
+      return;
+    }
+    const prevById = new Map(snap.previousMatches.map((m) => [m.id, m]));
+    const matches = t.matches.map((m) => prevById.get(m.id) ?? m);
+    set({ undoSnapshot: null });
+    commitTournament(set, { ...t, matches });
+  },
+
+  dismissUndo: () => set({ undoSnapshot: null }),
 
   createTournament: (params) => {
     const t = createNewTournament(params);
@@ -642,6 +683,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
   incrementSetScore: (id, matchId, setIndex, side, delta) => {
     const t = get().tournaments[id];
     if (!t) return;
+    const phaseMap = new Map(t.phases.map((p) => [p.id, p]));
     const matches = t.matches.map((m) => {
       if (m.id !== matchId) return m;
       const sets = [...m.sets];
@@ -653,6 +695,26 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
         ...cur,
         [side]: Math.max(0, cur[side] + delta),
       };
+
+      // Auto-add the next set when incrementing completes the current set in a multi-set match
+      const phase = phaseMap.get(m.phaseId);
+      if (
+        delta > 0 &&
+        phase &&
+        phase.rules.bestOfSets > 1 &&
+        setIndex === sets.length - 1 &&
+        sets.length < phase.rules.bestOfSets
+      ) {
+        const rules = normalizeMatchRules(phase.type, phase.rules);
+        const setRes = evaluateSet(sets[setIndex], rules, rules.mode === 'time');
+        if (setRes.complete && setRes.winner && setRes.winner !== 'tie') {
+          const evalMatch = evaluateMatch({ ...m, sets }, phase.type, rules);
+          if (!evalMatch.isComplete) {
+            sets.push({ home: 0, away: 0 });
+          }
+        }
+      }
+
       return { ...m, sets };
     });
     commitTournament(set, { ...t, matches });
@@ -681,6 +743,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     const extra = match.timer.startedAt
       ? Math.floor((Date.now() - match.timer.startedAt) / 1000)
       : 0;
+    const previousSnapshot: Match = JSON.parse(JSON.stringify(match));
     const matches = t.matches.map((m) =>
       m.id === matchId
         ? {
@@ -691,6 +754,16 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
         : m
     );
     commitTournament(set, { ...t, matches });
+    set({
+      undoSnapshot: {
+        tournamentId: id,
+        kind: 'finish',
+        label: match.label,
+        count: 1,
+        previousMatches: [previousSnapshot],
+        createdAt: Date.now(),
+      },
+    });
     return { ok: true };
   },
 
@@ -699,7 +772,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     if (!t) return 0;
     const phaseMap = new Map(t.phases.map((p) => [p.id, p]));
     const sharedNow = Date.now();
-    let count = 0;
+    const previousMatches: Match[] = [];
 
     const matches = t.matches.map((m) => {
       if (m.status !== 'running') return m;
@@ -707,7 +780,7 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
       if (!phase) return m;
       const evalRes = evaluateMatch(m, phase.type, phase.rules);
       if (!evalRes.isComplete) return m;
-      count += 1;
+      previousMatches.push(JSON.parse(JSON.stringify(m)));
       const extra = m.timer.startedAt
         ? Math.floor((sharedNow - m.timer.startedAt) / 1000)
         : 0;
@@ -718,15 +791,27 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
       };
     });
 
-    if (count > 0) {
+    if (previousMatches.length > 0) {
       commitTournament(set, { ...t, matches });
+      set({
+        undoSnapshot: {
+          tournamentId: id,
+          kind: 'batch-finish',
+          label: previousMatches.map((m) => m.label).join(', '),
+          count: previousMatches.length,
+          previousMatches,
+          createdAt: Date.now(),
+        },
+      });
     }
-    return count;
+    return previousMatches.length;
   },
 
   markMatchForfeit: (id, matchId, winner) => {
     const t = get().tournaments[id];
     if (!t) return;
+    const target = t.matches.find((m) => m.id === matchId);
+    const previousSnapshot: Match | null = target ? JSON.parse(JSON.stringify(target)) : null;
     const matches = t.matches.map((m) =>
       m.id === matchId
         ? {
@@ -738,6 +823,18 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
         : m
     );
     commitTournament(set, { ...t, matches });
+    if (previousSnapshot) {
+      set({
+        undoSnapshot: {
+          tournamentId: id,
+          kind: 'forfeit',
+          label: previousSnapshot.label,
+          count: 1,
+          previousMatches: [previousSnapshot],
+          createdAt: Date.now(),
+        },
+      });
+    }
   },
 
   saveEditedMatch: (id, matchId, patch) => {

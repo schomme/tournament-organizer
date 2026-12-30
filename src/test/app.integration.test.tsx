@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../App';
 import { useTournamentStore } from '../store/useTournamentStore';
 
@@ -7,7 +7,13 @@ describe('Tournament Organizer UI integration', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '#/';
-    useTournamentStore.setState({ tournaments: {}, theme: 'light', language: 'en' });
+    useTournamentStore.setState({
+      tournaments: {},
+      theme: 'light',
+      language: 'en',
+      lastExportedById: {},
+      undoSnapshot: null,
+    });
   });
 
   it('loads the demo tournament and verifies Live Ops, Graphics, Analysis, Setup, and Projector View', () => {
@@ -250,6 +256,65 @@ describe('Tournament Organizer UI integration', () => {
     fireEvent.click(screen.getByText('Quarterfinal 1'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/Match Details: Quarterfinal 1/i)).toBeInTheDocument();
+    view3.unmount();
+  });
+
+  it('supports Nice-to-Have features: auto-add next set, Undo toast, team highlight, Print/PDF, and backup status', () => {
+    // 1. Auto-add next set in Best-of-3 Volleyball when Set 1 reaches 25-19
+    const vb = useTournamentStore.getState().createTournament({
+      name: 'Auto-Set Volleyball',
+      sportPresetId: 'volleyball',
+      fieldCount: 1,
+      teamNames: ['Alpha', 'Beta', 'Gamma', 'Delta'],
+    });
+    const m0 = vb.matches[0];
+    useTournamentStore.getState().startMatch(vb.id, m0.id, vb.fields[0].id);
+    useTournamentStore.getState().updateMatchSets(vb.id, m0.id, [{ home: 24, away: 19 }]);
+    useTournamentStore.getState().incrementSetScore(vb.id, m0.id, 0, 'home', 1);
+
+    const afterSet1 = useTournamentStore
+      .getState()
+      .tournaments[vb.id].matches.find((m) => m.id === m0.id)!;
+    expect(afterSet1.sets).toEqual([
+      { home: 25, away: 19 },
+      { home: 0, away: 0 },
+    ]);
+
+    // 2. Undo toast after marking forfeit restores the match back to running
+    window.location.hash = `#/t/${vb.id}/live`;
+    const view1 = render(<App />);
+    act(() => {
+      useTournamentStore.getState().markMatchForfeit(vb.id, m0.id, 'home');
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(/recorded forfeit/i);
+    fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
+    const restored = useTournamentStore
+      .getState()
+      .tournaments[vb.id].matches.find((m) => m.id === m0.id)!;
+    expect(restored.status).toBe('running');
+    view1.unmount();
+
+    // 3. Team click-to-highlight + Print / PDF button on Graphics & Analysis
+    const vb16 = useTournamentStore.getState().loadFinishedVolleyball16Example();
+    window.location.hash = `#/t/${vb16.id}/graphics`;
+    const view2 = render(<App />);
+    expect(screen.getByRole('button', { name: /print \/ pdf/i })).toBeInTheDocument();
+    // Click team name row in Pool Standings to highlight
+    const spikeCells = screen.getAllByText('Spike Force');
+    fireEvent.click(spikeCells[0]);
+    expect(screen.getByText('Highlighting: Spike Force')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^clear$/i }));
+    expect(screen.queryByText('Highlighting: Spike Force')).not.toBeInTheDocument();
+    view2.unmount();
+
+    // 4. Backup status indicator on Hub flips from "Backup recommended" -> "Backed up"
+    window.location.hash = '#/';
+    const view3 = render(<App />);
+    expect(screen.getAllByText('Backup recommended').length).toBeGreaterThan(0);
+    act(() => {
+      useTournamentStore.getState().recordExportBackup(vb16.id, '2099-01-01T00:00:00.000Z');
+    });
+    expect(screen.getByText('Backed up')).toBeInTheDocument();
     view3.unmount();
   });
 });

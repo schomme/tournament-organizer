@@ -69,3 +69,31 @@
 .animate-live-dot {
   animation: pulse-live 1.4s ease-in-out infinite;
 }
+
+@media print {
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-elevated: #f8fafc;
+    --border: #cbd5e1;
+    --fg: #0f172a;
+    --fg-muted: #334155;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

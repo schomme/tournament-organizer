@@ -12,6 +12,28 @@ const TOURNAMENT_PREFIX = 'to_v1_tournament_';
 const THEME_KEY = 'to_v1_theme';
 const PROJECTOR_THEME_KEY = 'to_v1_projector_theme';
 const LANGUAGE_KEY = 'to_v1_language';
+const EXPORT_MAP_KEY = 'to_v1_last_exports';
+
+export function loadLastExports(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(EXPORT_MAP_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveLastExport(tournamentId: string, isoTimestamp: string): Record<string, string> {
+  const next = { ...loadLastExports(), [tournamentId]: isoTimestamp };
+  try {
+    localStorage.setItem(EXPORT_MAP_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
 
 export function loadProjectorTheme(): 'light' | 'dark' {
   try {
@@ -157,7 +179,7 @@ export function exportTournamentJson(tournament: Tournament): string {
   return JSON.stringify(tournament, null, 2);
 }
 
-export function downloadTournamentJson(tournament: Tournament): void {
+export function downloadTournamentJson(tournament: Tournament): string {
   const json = exportTournamentJson(tournament);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -172,6 +194,9 @@ export function downloadTournamentJson(tournament: Tournament): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  const now = new Date().toISOString();
+  saveLastExport(tournament.id, now);
+  return now;
 }
 
 export function parseImportedTournamentJson(

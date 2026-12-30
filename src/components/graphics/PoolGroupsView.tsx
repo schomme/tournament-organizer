@@ -14,6 +14,8 @@ interface PoolGroupsViewProps {
   readOnly?: boolean;
   projectorMode?: boolean;
   onSelectMatch?: (matchId: string) => void;
+  highlightedTeamId?: string | null;
+  onToggleHighlightTeam?: (teamId: string) => void;
 }
 
 function ManualTieBreakResolver({
@@ -104,6 +106,8 @@ export function PoolGroupsView({
   readOnly = false,
   projectorMode = false,
   onSelectMatch,
+  highlightedTeamId = null,
+  onToggleHighlightTeam,
 }: PoolGroupsViewProps) {
   const { t, language } = useTranslation();
   const teamsById = useMemo(
@@ -146,7 +150,7 @@ export function PoolGroupsView({
           return (
             <div
               key={group.id}
-              className="flex flex-col rounded-2xl border border-border bg-surface shadow-xs overflow-hidden"
+              className="print-card flex flex-col rounded-2xl border border-border bg-surface shadow-xs overflow-hidden"
             >
               {/* Group Header */}
               <div className="flex items-center justify-between border-b border-border bg-surface-elevated/60 px-4 py-3">
@@ -188,10 +192,22 @@ export function PoolGroupsView({
                     {rows.map((row) => {
                       const isAdvancing = advCount > 0 && row.rank <= advCount;
                       const team = teamsById.get(row.teamId);
+                      const isHighlighted = highlightedTeamId === row.teamId;
                       return (
                         <tr
                           key={row.teamId}
-                          className={`${isAdvancing ? 'bg-live/5' : ''} hover:bg-surface-elevated/60`}
+                          onClick={() => onToggleHighlightTeam?.(row.teamId)}
+                          className={`${
+                            onToggleHighlightTeam ? 'cursor-pointer' : ''
+                          } ${
+                            isHighlighted
+                              ? 'bg-accent/15 ring-1 ring-inset ring-accent'
+                              : highlightedTeamId
+                                ? 'opacity-60'
+                                : isAdvancing
+                                  ? 'bg-live/5'
+                                  : ''
+                          } hover:bg-surface-elevated/60`}
                         >
                           <td className="relative py-2.5 pl-4 pr-2 font-bold text-fg-muted">
                             {isAdvancing && (
@@ -265,6 +281,10 @@ export function PoolGroupsView({
                     {matches.map((m) => {
                       const evalRes = evaluateMatch(m, phase.type, phase.rules);
                       const field = m.fieldId ? fieldsById.get(m.fieldId) : null;
+                      const involvesHighlighted = Boolean(
+                        highlightedTeamId &&
+                          (m.homeTeamId === highlightedTeamId || m.awayTeamId === highlightedTeamId)
+                      );
                       return (
                         <div
                           key={m.id}
@@ -277,14 +297,18 @@ export function PoolGroupsView({
                               onSelectMatch(m.id);
                             }
                           }}
-                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-all ${
                             !readOnly && onSelectMatch ? 'cursor-pointer hover:border-accent' : ''
                           } ${
-                            m.status === 'running'
-                              ? 'border-live/50 bg-live/10'
-                              : m.status === 'finished' || m.status === 'forfeit'
-                                ? 'border-border bg-surface'
-                                : 'border-border/60 bg-surface/60'
+                            involvesHighlighted
+                              ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                              : highlightedTeamId
+                                ? 'opacity-45 border-border/60 bg-surface/60'
+                                : m.status === 'running'
+                                  ? 'border-live/50 bg-live/10'
+                                  : m.status === 'finished' || m.status === 'forfeit'
+                                    ? 'border-border bg-surface'
+                                    : 'border-border/60 bg-surface/60'
                           }`}
                         >
                           <div className="min-w-0 flex-1 space-y-0.5">
