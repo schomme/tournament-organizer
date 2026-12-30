@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Bell,
   CheckCircle2,
   Clock,
   Edit3,
@@ -16,6 +17,8 @@ import {
   RotateCcw,
   Search,
   Square,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
@@ -25,6 +28,7 @@ import { MatchTimerBadge } from '../components/common/MatchTimerBadge';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { translateScoringValidationError } from '../i18n/translations';
+import { loadSoundEnabled, playTimerHorn, saveSoundEnabled } from '../utils/soundAlert';
 import {
   evaluateMatch,
   getDownstreamImpact,
@@ -379,12 +383,17 @@ export function LiveOperationsPage() {
   const tournament = useTournamentStore((s) => (id ? s.tournaments[id] : undefined));
   const startMatch = useTournamentStore((s) => s.startMatch);
   const startNextBatch = useTournamentStore((s) => s.startNextBatch);
+  const finishReadyMatches = useTournamentStore((s) => s.finishReadyMatches);
   const toggleAllRunningTimers = useTournamentStore((s) => s.toggleAllRunningTimers);
   const moveMatchInQueue = useTournamentStore((s) => s.moveMatchInQueue);
   const setMatchField = useTournamentStore((s) => s.setMatchField);
   const setMatchScheduledTime = useTournamentStore((s) => s.setMatchScheduledTime);
   const markMatchForfeit = useTournamentStore((s) => s.markMatchForfeit);
   const saveEditedMatch = useTournamentStore((s) => s.saveEditedMatch);
+
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundEnabled());
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const alertedExpiredRef = useRef<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
@@ -408,6 +417,61 @@ export function LiveOperationsPage() {
     () => new Map((tournament?.matches ?? []).map((m) => [m.id, m])),
     [tournament?.matches]
   );
+
+  // Monitor timed running matches for time-up horn & visual banner
+  const hasActiveTimedMatch = useMemo(
+    () =>
+      (tournament?.matches ?? []).some((m) => {
+        if (m.status !== 'running') return false;
+        const p = phasesById.get(m.phaseId);
+        return p?.rules.mode === 'time';
+      }),
+    [tournament?.matches, phasesById]
+  );
+
+  useEffect(() => {
+    if (!hasActiveTimedMatch) return;
+    setNowTick(Date.now());
+    const idInterval = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(idInterval);
+  }, [hasActiveTimedMatch]);
+
+  const expiredTimedMatches = useMemo(() => {
+    if (!tournament) return [];
+    return tournament.matches.filter((m) => {
+      if (m.status !== 'running') return false;
+      const p = phasesById.get(m.phaseId);
+      if (!p || p.rules.mode !== 'time') return false;
+      const elapsed =
+        m.timer.elapsedSeconds +
+        (m.timer.startedAt !== null ? Math.max(0, Math.floor((nowTick - m.timer.startedAt) / 1000)) : 0);
+      return elapsed >= p.rules.durationMinutes * 60;
+    });
+  }, [tournament, phasesById, nowTick]);
+
+  useEffect(() => {
+    const expiredIds = new Set(expiredTimedMatches.map((m) => m.id));
+    // Prune cleared matches
+    for (const prevId of [...alertedExpiredRef.current]) {
+      if (!expiredIds.has(prevId)) alertedExpiredRef.current.delete(prevId);
+    }
+    let hasNewlyExpired = false;
+    for (const m of expiredTimedMatches) {
+      if (!alertedExpiredRef.current.has(m.id)) {
+        alertedExpiredRef.current.add(m.id);
+        hasNewlyExpired = true;
+      }
+    }
+    if (hasNewlyExpired && soundEnabled) {
+      playTimerHorn();
+    }
+  }, [expiredTimedMatches, soundEnabled]);
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    saveSoundEnabled(next);
+  };
 
   if (!tournament) {
     return (
@@ -445,6 +509,10 @@ export function LiveOperationsPage() {
     });
   const anyRunningTimerActive = runningMatches.some((m) => m.timer.startedAt !== null);
   const anyRunningTimerPaused = runningMatches.some((m) => m.timer.startedAt === null);
+  const readyToFinishCount = runningMatches.filter((m) => {
+    const p = phasesById.get(m.phaseId);
+    return p ? evaluateMatch(m, p.type, p.rules).isComplete : false;
+  }).length;
 
   const upcomingQueue = tournament.matchQueueOrder
     .map((mId) => matchesById.get(mId))
@@ -530,7 +598,31 @@ export function LiveOperationsPage() {
               })}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors ${
+                soundEnabled
+                  ? 'border-accent/40 bg-accent/10 text-accent'
+                  : 'border-border bg-surface-elevated text-fg-muted'
+              }`}
+              title={soundEnabled ? t('soundOn') : t('soundOff')}
+            >
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              {soundEnabled ? t('soundOn') : t('soundOff')}
+            </button>
+            {soundEnabled && (
+              <button
+                type="button"
+                onClick={playTimerHorn}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-fg-muted hover:border-accent hover:text-fg"
+                title={t('testHorn')}
+              >
+                <Bell className="h-3 w-3" />
+                {t('testHorn')}
+              </button>
+            )}
             <span className="rounded-full bg-live/15 px-3 py-1 text-live">
               {t('runningPill', { count: runningMatches.length })}
             </span>
@@ -543,36 +635,80 @@ export function LiveOperationsPage() {
           </div>
         </div>
 
+        {/* Time's Up Alert Banner */}
+        {expiredTimedMatches.length > 0 && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-danger/60 bg-danger/10 px-4 py-3 text-sm font-bold text-danger shadow-xs"
+          >
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 animate-bounce shrink-0" />
+              <span>
+                {t('timesUpBanner', {
+                  fields: expiredTimedMatches
+                    .map(
+                      (m) =>
+                        tournament.fields.find((f) => f.id === m.fieldId)?.name ?? m.label
+                    )
+                    .join(', '),
+                })}
+              </span>
+            </div>
+            {readyToFinishCount > 0 && (
+              <button
+                type="button"
+                onClick={() => finishReadyMatches(tournament.id)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-danger px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {t('finishAllReady', { count: readyToFinishCount })}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Currently Running Matches */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-fg-muted">
               {t('currentlyRunning')}
             </h2>
-            {runningMatches.length >= 2 && (
-              <div className="flex items-center gap-1.5">
-                {anyRunningTimerActive && (
-                  <button
-                    type="button"
-                    onClick={() => toggleAllRunningTimers(tournament.id, 'pause')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-fg-muted hover:border-accent hover:text-fg"
-                  >
-                    <Pause className="h-3.5 w-3.5" />
-                    {t('pauseAllTimers')}
-                  </button>
-                )}
-                {anyRunningTimerPaused && (
-                  <button
-                    type="button"
-                    onClick={() => toggleAllRunningTimers(tournament.id, 'resume')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-live hover:border-live"
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                    {t('resumeAllTimers')}
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {readyToFinishCount >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => finishReadyMatches(tournament.id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-live px-3 py-1 text-xs font-bold text-white shadow-xs hover:opacity-90"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {t('finishAllReady', { count: readyToFinishCount })}
+                </button>
+              )}
+              {runningMatches.length >= 2 && (
+                <>
+                  {anyRunningTimerActive && (
+                    <button
+                      type="button"
+                      onClick={() => toggleAllRunningTimers(tournament.id, 'pause')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-fg-muted hover:border-accent hover:text-fg"
+                    >
+                      <Pause className="h-3.5 w-3.5" />
+                      {t('pauseAllTimers')}
+                    </button>
+                  )}
+                  {anyRunningTimerPaused && (
+                    <button
+                      type="button"
+                      onClick={() => toggleAllRunningTimers(tournament.id, 'resume')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-live hover:border-live"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      {t('resumeAllTimers')}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
           {runningMatches.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-surface p-6 text-center space-y-3">

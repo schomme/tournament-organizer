@@ -13,6 +13,7 @@ interface PoolGroupsViewProps {
   analysis: TournamentAnalysis;
   readOnly?: boolean;
   projectorMode?: boolean;
+  onSelectMatch?: (matchId: string) => void;
 }
 
 function ManualTieBreakResolver({
@@ -102,6 +103,7 @@ export function PoolGroupsView({
   analysis,
   readOnly = false,
   projectorMode = false,
+  onSelectMatch,
 }: PoolGroupsViewProps) {
   const { t, language } = useTranslation();
   const teamsById = useMemo(
@@ -266,7 +268,18 @@ export function PoolGroupsView({
                       return (
                         <div
                           key={m.id}
-                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                          role={!readOnly && onSelectMatch ? 'button' : undefined}
+                          tabIndex={!readOnly && onSelectMatch ? 0 : undefined}
+                          onClick={() => !readOnly && onSelectMatch?.(m.id)}
+                          onKeyDown={(e) => {
+                            if (!readOnly && onSelectMatch && (e.key === 'Enter' || e.key === ' ')) {
+                              e.preventDefault();
+                              onSelectMatch(m.id);
+                            }
+                          }}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                            !readOnly && onSelectMatch ? 'cursor-pointer hover:border-accent' : ''
+                          } ${
                             m.status === 'running'
                               ? 'border-live/50 bg-live/10'
                               : m.status === 'finished' || m.status === 'forfeit'

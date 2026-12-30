@@ -181,4 +181,75 @@ describe('Tournament Organizer UI integration', () => {
     expect(localStorage.getItem('to_v1_projector_theme')).toBe('dark');
     unmount();
   });
+
+  it('supports High-Impact features: Setup guard, Time-Up banner + Finish All Ready, SVG bracket forks, and QuickMatchModal', () => {
+    // 1. Setup structural-edit guard on an active tournament
+    const demo = useTournamentStore.getState().loadDemoTournament();
+    window.location.hash = `#/t/${demo.id}/setup`;
+    const view1 = render(<App />);
+
+    expect(screen.getByText(/tournament in progress/i)).toBeInTheDocument();
+    // Clicking a Sport Preset opens Confirm Structural Change modal instead of silently rebuilding
+    fireEvent.click(screen.getByRole('button', { name: 'Soccer' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Confirm Structural Change')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    view1.unmount();
+
+    // 2. Time's Up banner + Sound toggle + Finish All Ready on timed matches
+    const timed = useTournamentStore.getState().createTournament({
+      name: 'Timed Horn Test',
+      sportPresetId: 'soccer',
+      fieldCount: 2,
+      teamNames: ['T1', 'T2', 'T3', 'T4'],
+    });
+    useTournamentStore.getState().startNextBatch(timed.id);
+    // Fast-forward both running matches' timers past 15 minutes (900s)
+    const cur = useTournamentStore.getState().tournaments[timed.id];
+    useTournamentStore.getState().applySyncedTournament({
+      ...cur,
+      matches: cur.matches.map((m) =>
+        m.status === 'running'
+          ? { ...m, sets: [{ home: 2, away: 1 }], timer: { elapsedSeconds: 905, startedAt: null } }
+          : m
+      ),
+    });
+
+    window.location.hash = `#/t/${timed.id}/live`;
+    const view2 = render(<App />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/time's up/i);
+
+    // Toggle sound off -> persists
+    fireEvent.click(screen.getByRole('button', { name: /horn on/i }));
+    expect(screen.getByRole('button', { name: /horn muted/i })).toBeInTheDocument();
+    expect(localStorage.getItem('to_v1_sound_enabled')).toBe('false');
+
+    // Finish All Ready (2) finishes both matches in one click
+    fireEvent.click(screen.getAllByRole('button', { name: /finish all ready \(2\)/i })[0]);
+    const afterFinish = useTournamentStore.getState().tournaments[timed.id];
+    expect(afterFinish.matches.filter((m) => m.status === 'finished').length).toBe(2);
+    view2.unmount();
+
+    // 3. SVG Bracket Fork Connectors & Clickable QuickMatchModal from Graphics
+    const vb16 = useTournamentStore.getState().loadFinishedVolleyball16Example();
+    window.location.hash = `#/t/${vb16.id}/graphics`;
+    const view3 = render(<App />);
+
+    // Click a Pool Group match card -> opens QuickMatchModal right in place
+    const poolMatchCards = screen.getAllByRole('button', { name: /spike force/i });
+    fireEvent.click(poolMatchCards[0]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/Match Details:/i)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Switch to Knockout Playoffs -> verify SVG 2-to-1 fork connectors & clickable bracket card
+    fireEvent.click(screen.getByRole('button', { name: /knockout playoffs/i }));
+    expect(screen.getAllByTestId('bracket-fork-connector').length).toBeGreaterThanOrEqual(3);
+    fireEvent.click(screen.getByText('Quarterfinal 1'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/Match Details: Quarterfinal 1/i)).toBeInTheDocument();
+    view3.unmount();
+  });
 });

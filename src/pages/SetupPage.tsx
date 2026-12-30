@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Download,
   Layers,
   MapPin,
   Plus,
@@ -13,7 +15,9 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
+import { Modal } from '../components/common/Modal';
 import { useTournamentStore } from '../store/useTournamentStore';
+import { downloadTournamentJson } from '../store/storage';
 import { useTranslation } from '../i18n/useTranslation';
 import {
   formatSlotLabelLocalized,
@@ -71,6 +75,10 @@ export function SetupPage() {
   const [newTeamTag, setNewTeamTag] = useState('');
   const [bulkTeamsText, setBulkTeamsText] = useState('');
   const [newFieldName, setNewFieldName] = useState('');
+  const [pendingStructuralAction, setPendingStructuralAction] = useState<{
+    label: string;
+    run: () => void;
+  } | null>(null);
 
   const [selectedPoolSlot, setSelectedPoolSlot] = useState<{
     phaseId: string;
@@ -105,6 +113,17 @@ export function SetupPage() {
   }
 
   const orderedPhases = [...tournament.phases].sort((a, b) => a.order - b.order);
+  const activeMatchCount = tournament.matches.filter(
+    (m) => m.status === 'running' || m.status === 'finished' || m.status === 'forfeit'
+  ).length;
+
+  const guardStructural = (label: string, run: () => void) => {
+    if (activeMatchCount === 0) {
+      run();
+    } else {
+      setPendingStructuralAction({ label, run });
+    }
+  };
 
   const tabs: { id: SetupTab; label: string; icon: typeof Settings }[] = [
     { id: 'general', label: t('tabGeneral'), icon: Settings },
@@ -133,6 +152,13 @@ export function SetupPage() {
             {t('previewGraphics')}
           </button>
         </div>
+
+        {activeMatchCount > 0 && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-xs font-semibold text-warning">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{t('setupActiveBanner', { count: activeMatchCount })}</span>
+          </div>
+        )}
 
         {/* Sub-navigation Tabs */}
         <div className="flex flex-wrap gap-1.5 border-b border-border pb-3">
@@ -214,7 +240,11 @@ export function SetupPage() {
                       <button
                         key={pid}
                         type="button"
-                        onClick={() => applySportPreset(tournament.id, pid)}
+                        onClick={() =>
+                          guardStructural(translatePresetName(language, pid), () =>
+                            applySportPreset(tournament.id, pid)
+                          )
+                        }
                         className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-all ${
                           active
                             ? 'border-accent bg-accent/15 text-accent'
@@ -358,7 +388,11 @@ export function SetupPage() {
                       />
                       <button
                         type="button"
-                        onClick={() => removeTeam(tournament.id, team.id)}
+                        onClick={() =>
+                          guardStructural(`${t('ariaRemoveTeam')}: ${team.name}`, () =>
+                            removeTeam(tournament.id, team.id)
+                          )
+                        }
                         aria-label={t('ariaRemoveTeam')}
                         className="rounded-lg p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger"
                       >
@@ -392,14 +426,17 @@ export function SetupPage() {
                   type="button"
                   onClick={() => {
                     if (!newTeamName.trim()) return;
-                    addTeam(tournament.id, {
+                    const teamToAdd = {
                       name: newTeamName,
                       shortTag: newTeamTag || undefined,
                       color: TEAM_COLOR_PALETTE[tournament.teams.length % TEAM_COLOR_PALETTE.length],
                       players: [],
+                    };
+                    guardStructural(`${t('addTeam')}: ${teamToAdd.name}`, () => {
+                      addTeam(tournament.id, teamToAdd);
+                      setNewTeamName('');
+                      setNewTeamTag('');
                     });
-                    setNewTeamName('');
-                    setNewTeamTag('');
                   }}
                   className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg hover:opacity-90"
                 >
@@ -420,8 +457,12 @@ export function SetupPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    addTeamsBulk(tournament.id, bulkTeamsText.split('\n'));
-                    setBulkTeamsText('');
+                    const names = bulkTeamsText.split('\n').filter((s) => s.trim());
+                    if (names.length === 0) return;
+                    guardStructural(t('bulkAddTeams'), () => {
+                      addTeamsBulk(tournament.id, names);
+                      setBulkTeamsText('');
+                    });
                   }}
                   className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-fg hover:border-accent"
                 >
@@ -517,12 +558,14 @@ export function SetupPage() {
                     key={type}
                     type="button"
                     onClick={() =>
-                      addPhase(tournament.id, {
-                        name: `${phaseTypeLabel(type)} ${tournament.phases.length + 1}`,
-                        type,
-                        sourcePhaseId: orderedPhases[orderedPhases.length - 1]?.id ?? null,
-                        sourceRole: orderedPhases.length > 0 ? 'advancing' : 'all',
-                      })
+                      guardStructural(t('addPhaseBtn', { type: phaseTypeLabel(type) }), () =>
+                        addPhase(tournament.id, {
+                          name: `${phaseTypeLabel(type)} ${tournament.phases.length + 1}`,
+                          type,
+                          sourcePhaseId: orderedPhases[orderedPhases.length - 1]?.id ?? null,
+                          sourceRole: orderedPhases.length > 0 ? 'advancing' : 'all',
+                        })
+                      )
                     }
                     className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-bold text-fg hover:border-accent"
                   >
@@ -539,10 +582,35 @@ export function SetupPage() {
                 phase={phase}
                 index={idx}
                 allPhases={orderedPhases}
-                onUpdate={(patch) => updatePhase(tournament.id, phase.id, patch, true)}
-                onMoveUp={() => reorderPhases(tournament.id, idx, idx - 1)}
-                onMoveDown={() => reorderPhases(tournament.id, idx, idx + 1)}
-                onRemove={() => removePhase(tournament.id, phase.id)}
+                onUpdate={(patch) => {
+                  const isStructural = Boolean(
+                    patch.type !== undefined ||
+                      patch.sourcePhaseId !== undefined ||
+                      patch.sourceRole !== undefined ||
+                      patch.poolConfig !== undefined ||
+                      patch.knockoutConfig !== undefined
+                  );
+                  if (isStructural) {
+                    guardStructural(phase.name, () => updatePhase(tournament.id, phase.id, patch, true));
+                  } else {
+                    updatePhase(tournament.id, phase.id, patch, false);
+                  }
+                }}
+                onMoveUp={() =>
+                  guardStructural(t('ariaMovePhaseUp'), () =>
+                    reorderPhases(tournament.id, idx, idx - 1)
+                  )
+                }
+                onMoveDown={() =>
+                  guardStructural(t('ariaMovePhaseDown'), () =>
+                    reorderPhases(tournament.id, idx, idx + 1)
+                  )
+                }
+                onRemove={() =>
+                  guardStructural(`${t('ariaDeletePhase')}: ${phase.name}`, () =>
+                    removePhase(tournament.id, phase.id)
+                  )
+                }
               />
             ))}
           </div>
@@ -661,7 +729,11 @@ export function SetupPage() {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => randomizePhaseDraw(tournament.id, phase.id)}
+                      onClick={() =>
+                        guardStructural(t('randomDraw'), () =>
+                          randomizePhaseDraw(tournament.id, phase.id)
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-fg hover:border-accent"
                     >
                       <Shuffle className="h-3.5 w-3.5 text-accent" />
@@ -670,11 +742,15 @@ export function SetupPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        updatePhase(
-                          tournament.id,
-                          phase.id,
-                          { seedingMode: phase.sourcePhaseId ? 'cross-seed' : 'seeded' },
-                          true
+                        guardStructural(
+                          phase.sourcePhaseId ? t('resetToCrossSeeding') : t('resetToSeeded'),
+                          () =>
+                            updatePhase(
+                              tournament.id,
+                              phase.id,
+                              { seedingMode: phase.sourcePhaseId ? 'cross-seed' : 'seeded' },
+                              true
+                            )
                         )
                       }
                       className="rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-fg hover:border-accent"
@@ -711,15 +787,19 @@ export function SetupPage() {
                                     slotIdx: sIdx,
                                   });
                                 } else {
-                                  swapPoolGroupSlots(
-                                    tournament.id,
-                                    phase.id,
-                                    selectedPoolSlot.groupId,
-                                    selectedPoolSlot.slotIdx,
-                                    group.id,
-                                    sIdx
-                                  );
+                                  const fromGroup = selectedPoolSlot.groupId;
+                                  const fromIdx = selectedPoolSlot.slotIdx;
                                   setSelectedPoolSlot(null);
+                                  guardStructural(t('tabSeeding'), () =>
+                                    swapPoolGroupSlots(
+                                      tournament.id,
+                                      phase.id,
+                                      fromGroup,
+                                      fromIdx,
+                                      group.id,
+                                      sIdx
+                                    )
+                                  );
                                 }
                               }}
                               className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
@@ -749,13 +829,11 @@ export function SetupPage() {
                             if (!selectedBracketSlot || selectedBracketSlot.phaseId !== phase.id) {
                               setSelectedBracketSlot({ phaseId: phase.id, slotIdx: sIdx });
                             } else {
-                              swapBracketSlots(
-                                tournament.id,
-                                phase.id,
-                                selectedBracketSlot.slotIdx,
-                                sIdx
-                              );
+                              const fromIdx = selectedBracketSlot.slotIdx;
                               setSelectedBracketSlot(null);
+                              guardStructural(t('tabSeeding'), () =>
+                                swapBracketSlots(tournament.id, phase.id, fromIdx, sIdx)
+                              );
                             }
                           }}
                           className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
@@ -776,6 +854,57 @@ export function SetupPage() {
           </div>
         )}
       </div>
+
+      {/* Structural Change Confirmation Guard Modal */}
+      <Modal
+        open={Boolean(pendingStructuralAction)}
+        title={t('structuralGuardTitle')}
+        onClose={() => setPendingStructuralAction(null)}
+      >
+        {pendingStructuralAction && (
+          <div className="space-y-4">
+            <div className="flex items-start gap-2.5 rounded-xl border border-warning/50 bg-warning/10 p-3 text-xs text-fg">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+              <p>
+                {t('structuralGuardBody', {
+                  count: activeMatchCount,
+                  action: pendingStructuralAction.label,
+                })}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={() => downloadTournamentJson(tournament)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-fg hover:border-accent"
+              >
+                <Download className="h-4 w-4 text-accent" />
+                {t('exportBackupFirst')}
+              </button>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingStructuralAction(null)}
+                  className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-fg-muted hover:text-fg"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const action = pendingStructuralAction.run;
+                    setPendingStructuralAction(null);
+                    action();
+                  }}
+                  className="rounded-xl bg-warning px-4 py-2 text-xs font-bold text-slate-950 hover:opacity-90"
+                >
+                  {t('proceedAnyway')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </AppShell>
   );
 }

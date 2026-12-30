@@ -4,6 +4,7 @@ import { GitBranch, LayoutGrid, PlayCircle } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { PoolGroupsView } from '../components/graphics/PoolGroupsView';
 import { BracketView } from '../components/graphics/BracketView';
+import { QuickMatchModal } from '../components/graphics/QuickMatchModal';
 import { useTournamentStore } from '../store/useTournamentStore';
 import { useTranslation } from '../i18n/useTranslation';
 import type { TranslationKey } from '../i18n/translations';
@@ -21,6 +22,7 @@ export function GraphicsPage() {
   );
 
   const [selectedPhaseId, setSelectedPhaseId] = useState<string>('');
+  const [quickMatchId, setQuickMatchId] = useState<string | null>(null);
   const activePhase =
     orderedPhases.find((p) => p.id === selectedPhaseId) ?? orderedPhases[0];
 
@@ -96,15 +98,26 @@ export function GraphicsPage() {
         </div>
 
         {activePhase && activePhase.type === 'pool' ? (
-          <PoolGroupsView tournament={tournament} phase={activePhase} analysis={analysis} />
+          <PoolGroupsView
+            tournament={tournament}
+            phase={activePhase}
+            analysis={analysis}
+            onSelectMatch={setQuickMatchId}
+          />
         ) : activePhase ? (
           <BracketView
             tournament={tournament}
             phase={activePhase}
-            onSelectMatch={() => navigate(`/t/${tournament.id}/live`)}
+            onSelectMatch={setQuickMatchId}
           />
         ) : null}
       </div>
+
+      <QuickMatchModal
+        tournament={tournament}
+        matchId={quickMatchId}
+        onClose={() => setQuickMatchId(null)}
+      />
     </AppShell>
   );
 }

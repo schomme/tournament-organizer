@@ -233,33 +233,135 @@ function BracketSectionColumns({
         <span className={`h-2.5 w-2.5 rounded-full ${accentClass}`} />
         <h4 className="text-xs font-extrabold uppercase tracking-wider text-fg-muted">{title}</h4>
       </div>
-      <div className="flex items-stretch gap-8 pb-2">
-        {rounds.map((round, rIdx) => (
-          <div key={round.roundIndex} className="flex flex-col">
-            <div className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-fg-muted">
-              {round.matches.length === 1
-                ? localizeBracketLabel(round.matches[0].label, language)
-                : t('roundN', { n: rIdx + 1 })}
-            </div>
-            <div className="flex flex-1 flex-col justify-around gap-4">
-              {round.matches.map((m) => (
-                <div key={m.id} className="relative flex items-center">
-                  <BracketMatchCard
-                    match={m}
-                    phase={phase}
-                    teamsById={teamsById}
-                    fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
-                    isNextUp={nextUpIds.has(m.id)}
-                    onSelectMatch={onSelectMatch}
-                  />
-                  {rIdx < rounds.length - 1 && (
-                    <div className="h-[2px] w-8 bg-border/80 shrink-0" />
-                  )}
+      <div className="flex items-stretch pb-2">
+        {rounds.map((round, rIdx) => {
+          const nextRound = rounds[rIdx + 1];
+          const isTwoToOne = Boolean(nextRound && round.matches.length === nextRound.matches.length * 2);
+          const isOneToOne = Boolean(nextRound && round.matches.length === nextRound.matches.length);
+
+          // Group matches into feeder pairs when converging 2-to-1 so SVG elbow forks align cleanly
+          const pairGroups: Match[][] = [];
+          if (isTwoToOne) {
+            for (let i = 0; i < round.matches.length; i += 2) {
+              pairGroups.push(round.matches.slice(i, i + 2));
+            }
+          }
+
+          return (
+            <div key={round.roundIndex} className="flex flex-col">
+              <div className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-fg-muted pr-9">
+                {round.matches.length === 1
+                  ? localizeBracketLabel(round.matches[0].label, language)
+                  : t('roundN', { n: rIdx + 1 })}
+              </div>
+
+              {isTwoToOne ? (
+                <div className="flex flex-1 flex-col justify-around gap-4">
+                  {pairGroups.map((pair, pIdx) => {
+                    const topDone =
+                      pair[0]?.status === 'finished' ||
+                      pair[0]?.status === 'forfeit' ||
+                      pair[0]?.status === 'bye';
+                    const botDone =
+                      pair[1]?.status === 'finished' ||
+                      pair[1]?.status === 'forfeit' ||
+                      pair[1]?.status === 'bye';
+                    return (
+                      <div key={pIdx} className="flex flex-1 items-stretch">
+                        <div className="flex flex-col justify-around gap-4 py-1">
+                          {pair.map((m) => (
+                            <BracketMatchCard
+                              key={m.id}
+                              match={m}
+                              phase={phase}
+                              teamsById={teamsById}
+                              fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
+                              isNextUp={nextUpIds.has(m.id)}
+                              onSelectMatch={onSelectMatch}
+                            />
+                          ))}
+                        </div>
+                        {/* True SVG 2-to-1 Fork Connector */}
+                        <svg
+                          width="36"
+                          viewBox="0 0 36 100"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          data-testid="bracket-fork-connector"
+                          className="shrink-0 overflow-visible"
+                        >
+                          <path
+                            d="M 0 25 H 18 V 50"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            vectorEffect="non-scaling-stroke"
+                            className={topDone ? 'text-live/70' : 'text-border'}
+                          />
+                          <path
+                            d="M 0 75 H 18 V 50"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            vectorEffect="non-scaling-stroke"
+                            className={botDone ? 'text-live/70' : 'text-border'}
+                          />
+                          <path
+                            d="M 18 50 H 36"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            vectorEffect="non-scaling-stroke"
+                            className={topDone && botDone ? 'text-live/70' : 'text-border'}
+                          />
+                        </svg>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
+              ) : (
+                <div className="flex flex-1 flex-col justify-around gap-4">
+                  {round.matches.map((m) => {
+                    const isDone =
+                      m.status === 'finished' || m.status === 'forfeit' || m.status === 'bye';
+                    return (
+                      <div key={m.id} className="flex items-center">
+                        <BracketMatchCard
+                          match={m}
+                          phase={phase}
+                          teamsById={teamsById}
+                          fieldName={m.fieldId ? fieldsById.get(m.fieldId)?.name : undefined}
+                          isNextUp={nextUpIds.has(m.id)}
+                          onSelectMatch={onSelectMatch}
+                        />
+                        {isOneToOne ? (
+                          <svg
+                            width="36"
+                            height="20"
+                            viewBox="0 0 36 20"
+                            aria-hidden="true"
+                            data-testid="bracket-line-connector"
+                            className="shrink-0"
+                          >
+                            <path
+                              d="M 0 10 H 36"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              className={isDone ? 'text-live/70' : 'text-border'}
+                            />
+                          </svg>
+                        ) : rIdx < rounds.length - 1 ? (
+                          <div className="w-9 shrink-0" />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

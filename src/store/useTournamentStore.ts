@@ -128,6 +128,7 @@ interface TournamentStoreState {
   ) => void;
   setMatchTiebreak: (id: string, matchId: string, tiebreak: TiebreakScore | null) => void;
   finishMatch: (id: string, matchId: string) => { ok: boolean; error?: string };
+  finishReadyMatches: (id: string) => number;
   markMatchForfeit: (id: string, matchId: string, winner: 'home' | 'away') => void;
   saveEditedMatch: (
     id: string,
@@ -691,6 +692,36 @@ export const useTournamentStore = create<TournamentStoreState>((set, get) => ({
     );
     commitTournament(set, { ...t, matches });
     return { ok: true };
+  },
+
+  finishReadyMatches: (id) => {
+    const t = get().tournaments[id];
+    if (!t) return 0;
+    const phaseMap = new Map(t.phases.map((p) => [p.id, p]));
+    const sharedNow = Date.now();
+    let count = 0;
+
+    const matches = t.matches.map((m) => {
+      if (m.status !== 'running') return m;
+      const phase = phaseMap.get(m.phaseId);
+      if (!phase) return m;
+      const evalRes = evaluateMatch(m, phase.type, phase.rules);
+      if (!evalRes.isComplete) return m;
+      count += 1;
+      const extra = m.timer.startedAt
+        ? Math.floor((sharedNow - m.timer.startedAt) / 1000)
+        : 0;
+      return {
+        ...m,
+        status: 'finished' as const,
+        timer: { elapsedSeconds: m.timer.elapsedSeconds + extra, startedAt: null },
+      };
+    });
+
+    if (count > 0) {
+      commitTournament(set, { ...t, matches });
+    }
+    return count;
   },
 
   markMatchForfeit: (id, matchId, winner) => {
